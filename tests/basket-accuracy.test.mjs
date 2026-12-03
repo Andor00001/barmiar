@@ -59,3 +59,18 @@ test('Az online részösszeg kizárja a minimumot nem teljesítő Kiflit',()=>{
   assert.equal(result.out[0].sub,799);
   assert.equal(result.out[0].min,12000);
 });
+
+test('A megadott darabszám a pontos Coca-Cola palackot szorozza, nem ajánl multipakkot',()=>{
+  for(const s of ['2 db Coca-Cola eredeti 1,75 l','2× Coca-Cola Original 1750 ml','Coca-Cola eredeti 1,75 l 2 db']){
+    const parsed=parseText(s);
+    assert.equal(parsed.items.length,1,s);
+    assert.equal(parsed.custom.length,0,s);
+    const it=parsed.items[0];
+    assert.equal(it.w,'Coca-Cola eredeti 1,75 l',s);
+    assert.equal(quote('kifli',it,false,true,'online').e.n,regular,s);
+    assert.equal(quote('kifli',it,false,true,'online').e.packs,2,s);
+    assert.equal(quote('kifli',it,false,true,'online').sum,1598,s);
+    assert.equal(quote('auchan',it,false,true,'bolt'),null,s);
+  }
+  assert.equal(quote('kifli',parseText('1 Coca-Cola eredeti 1,75 l').items[0],false,true,'online').sum,799);
+});
