@@ -594,8 +594,12 @@ function toPacks(n,unit,p){var W={kg:1,kilo:1,dkg:.01,deka:.01,g:.001,gramm:.001
 function cokeVolume(text){var m=String(text).trim().match(/^coca[\s-]*cola\s+(?:eredeti(?:\s+[íi]z)?|original(?:\s+taste)?)\s+(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|l|liter)$/i);
   if(!m)return 0;var v=Number(m[1].replace(',','.'))*({ml:.001,cl:.01,dl:.1,l:1,liter:1}[m[2].toLowerCase()]);
   return v>0&&v<=30?v:0}
-function parseSegment(seg,single){var coke=cokeVolume(seg);
-  if(coke&&C[9005]&&C[9005].u==='l'&&C[9005].r>0)return{items:[{pid:9005,q:coke/C[9005].r,w:'Coca-Cola eredeti '+String(coke).replace('.',',')+' l'}],custom:[]};
+function parseSegment(seg,single){var coke=cokeVolume(seg),count=1;
+  if(!coke){var counted=String(seg).trim().match(/^([1-9]\d*)\s*(?:db\.?|darab|palack|[x×])?\s*(coca[\s-]*cola\s+.+)$/i);
+    if(counted){coke=cokeVolume(counted[2]);count=Math.min(30,Number(counted[1]))}
+    else{counted=String(seg).trim().match(/^(coca[\s-]*cola\s+.+?)\s+([1-9]\d*)\s*(?:db\.?|darab|palack)$/i);
+      if(counted){coke=cokeVolume(counted[1]);count=Math.min(30,Number(counted[2]))}}}
+  if(coke&&C[9005]&&C[9005].u==='l'&&C[9005].r>0)return{items:[{pid:9005,q:count*coke/C[9005].r,w:'Coca-Cola eredeti '+String(coke).replace('.',',')+' l'}],custom:[]};
 var raw=String(seg).replace(/^\s*f[ée]l\s+(kil[óo]|kg)\b/i,'0.5 kg').replace(/^\s*f[ée]l\s+(liter|l)\b/i,'0.5 l').match(/[0-9]+(?:\.[0-9]+)?|[^\s0-9]+/g)||[];
   var rt=[],nt=[];raw.forEach(function(t){var n=/^[0-9]/.test(t)?t:norm(t).replace(/^-+|-+$/g,'');if(t.charAt(0)==='%')n='%';if(n){rt.push(t);nt.push(n)}});
   var items=[],unk=[],pend=null,last=null,i=0;
