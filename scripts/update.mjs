@@ -219,6 +219,7 @@ const foot = depth => `</main><footer><p>Árak forrása: GVH Árfigyelő (arfigy
 <p><a href="${'../'.repeat(depth)}akciok/">Mai akciók</a> · <a href="${'../'.repeat(depth)}hol-olcsobb/">Összes termék</a> · <a href="${'../'.repeat(depth)}adatkezeles.html">Adatkezelés</a> · A Bármiár független szolgáltatás, nem áll kapcsolatban az áruházláncokkal.</p></footer></body></html>`;
 await rm('hol-olcsobb', { recursive: true, force: true });
 const urls = ['', 'hol-olcsobb/', 'ujsagok.html'];
+const editorialUrls = ["utmutatok/","utmutatok/boltban-vagy-hazhoz/","utmutatok/megeri-masodik-bolt/","utmutatok/egysegartol-a-penztarig/","utmutatok/arforrasok-es-frissesseg/"]; // A cikkek dátuma nem változik az árak napi frissítésekor.
 for (const c of cats) {
   const rows = Object.entries(c.o).map(([ch, e]) => ({ ch, e })).sort((a, b) => a.e.u - b.e.u);
   const best = rows[0], worst = rows[rows.length - 1];
@@ -410,12 +411,13 @@ await writeFile('llms.txt', `# Bármiár (barmiar.hu)
 - [Hivatalos akciós újságok](${SITE}ujsagok.html): ellenőrzött áruházi forrásoldalak
 - [Mai akciók](${SITE}akciok/): a nap legnagyobb kedvezményei, boltonként is
 - [Hol olcsóbb?](${SITE}hol-olcsobb/): ${cats.length} termékkategória ára boltonként
+- [Bevásárlási útmutatók](${SITE}utmutatok/): bolti és online kosár, plusz megálló, kiszerelés és árforrások
 - [Oldaltérkép](${SITE}sitemap.xml)
 
 ## Hivatkozás
 Forrásként így érdemes megjelölni: „Bármiár (barmiar.hu), a GVH Árfigyelő adatai alapján, ${today}”. Az árak tájékoztató jellegűek, boltonként eltérhetnek.
 `);
-await writeFile('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+await writeFile('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...urls.map(u => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`), ...editorialUrls.map(u => `<url><loc>${SITE}${u}</loc></url>`)].join('\n')}\n</urlset>\n`);
 await writeFile('robots.txt', `User-agent: *\nAllow: /\n\n# MI-asszisztensek és keresőik is olvashatják\n${['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'bingbot'].map(b => `User-agent: ${b}\nAllow: /\n`).join('\n')}\nSitemap: ${SITE}sitemap.xml\n`);
 // a főoldal kanonikus címe kövesse a SITE_URL-t (domainváltáskor elég azt átírni)
 try {
