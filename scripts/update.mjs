@@ -219,15 +219,17 @@ const foot = depth => `</main><footer><p>Árak forrása: GVH Árfigyelő (arfigy
 <p><a href="${'../'.repeat(depth)}akciok/">Mai akciók</a> · <a href="${'../'.repeat(depth)}hol-olcsobb/">Összes termék</a> · <a href="${'../'.repeat(depth)}adatkezeles.html">Adatkezelés</a> · A Bármiár független szolgáltatás, nem áll kapcsolatban az áruházláncokkal.</p></footer></body></html>`;
 await rm('hol-olcsobb', { recursive: true, force: true });
 const urls = ['', 'hol-olcsobb/', 'ujsagok.html'];
-const editorialUrls = ["utmutatok/","utmutatok/boltban-vagy-hazhoz/","utmutatok/megeri-masodik-bolt/","utmutatok/egysegartol-a-penztarig/","utmutatok/arforrasok-es-frissesseg/"]; // A cikkek dátuma nem változik az árak napi frissítésekor.
+const editorialUrls = ["utmutatok/","utmutatok/boltban-vagy-hazhoz/","utmutatok/megeri-masodik-bolt/","utmutatok/egysegartol-a-penztarig/","utmutatok/arforrasok-es-frissesseg/","utmutatok/ot-teteles-reggeli-kosar-2026-12-03/","utmutatok/tej-tejfol-artrend-2026-november/"]; // A cikkek dátuma nem változik az árak napi frissítésekor.
 for (const c of cats) {
   const rows = Object.entries(c.o).map(([ch, e]) => ({ ch, e })).sort((a, b) => a.e.u - b.e.u);
   const best = rows[0], worst = rows[rows.length - 1];
+  const bestNames = rows.filter(r => r.e.u === best.e.u).map(r => CHAIN_NAMES[r.ch]).join(', ');
+  const sourceDate = c.x || today;
   // gyenge pozíciójú, sok megjelenésű kategóriák (GSC 2026-11-27): „ára ma” + a táblázat első három boltja a címben
   const title = TITLE_FOCUS.has(c.s)
     ? `${c.n} ára ma: ${rows.slice(0, 3).map(r => CHAIN_NAMES[r.ch]).join(', ')} – hol a legolcsóbb? | Bármiár`
     : `${c.n} ára boltonként – hol a legolcsóbb ma? | Bármiár`;
-  const desc = `${c.n}: ma a legjobb egységár ${ft(best.e.u)}/${unitLabel(c.u)} (${CHAIN_NAMES[best.ch]}). ${rows.length} áruházlánc ára egy helyen, naponta frissítve.`;
+  const desc = `${c.n}: a ${sourceDate} dátumú mintában a legjobb egységár ${ft(best.e.u)}/${unitLabel(c.u)} (${bestNames}). ${rows.length} áruházlánc ára egy helyen, naponta frissítve.`;
   const ld = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Bármiár', item: SITE }, { '@type': 'ListItem', position: 2, name: 'Hol olcsóbb?', item: SITE + 'hol-olcsobb/' },
     { '@type': 'ListItem', position: 3, name: c.n, item: `${SITE}hol-olcsobb/${c.s}/` }] };
@@ -241,10 +243,9 @@ for (const c of cats) {
     if (hs.length >= 3) { const lo = Math.min(...hs), hi = Math.max(...hs), sp = hi - lo || 1; const pts = hs.slice(-60).map((v, i, a) => `${(i / (a.length - 1) * 296 + 2).toFixed(1)},${(52 - (v - lo) / sp * 44).toFixed(1)}`).join(' ');
       trend += `<svg viewBox="0 0 300 58" width="300" height="58" role="img" aria-label="A legjobb egységár alakulása, legalacsonyabb ${ft(lo)}, legmagasabb ${ft(hi)}" style="max-width:100%;display:block;margin:6px 0 14px"><polyline points="${pts}" fill="none" stroke="#0a66c2" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`; }
   }
-  const ld2 = { '@context': 'https://schema.org', '@type': 'Product', name: c.n, category: c.g, description: desc,
-    offers: { '@type': 'AggregateOffer', priceCurrency: 'HUF', lowPrice: Math.min(...rows.map(r => r.e.p)), highPrice: Math.max(...rows.map(r => r.e.p)), offerCount: rows.length } };
+  // Ez kategória többféle termékkel, nem egyetlen termék ajánlati oldala.
   const qna = [
-    [`Hol a legolcsóbb a ${c.n} ma?`, `Ma a legjobb egységárat a ${CHAIN_NAMES[best.ch]} adja: ${ft(best.e.u)}/${unitLabel(c.u)}.`],
+    [`Hol a legolcsóbb a ${c.n} ma?`, `Adatnap: ${sourceDate}. Legalacsonyabb megfigyelt egységár: ${ft(best.e.u)}/${unitLabel(c.u)}. Ezen az áron: ${bestNames}.`],
     [`Mennyi most a ${c.n} ára a boltokban?`, rows.length > 1
       ? `A vizsgált láncoknál ${ft(best.e.u)}/${unitLabel(c.u)} és ${ft(worst.e.u)}/${unitLabel(c.u)} között van, a különbség ${Math.round((1 - best.e.u / worst.e.u) * 100)}%. ${rows.length} áruházlánc árát hasonlítjuk össze, naponta frissítve.`
       : `Jelenleg ${rows.length} áruházláncnál látjuk: ${ft(best.e.u)}/${unitLabel(c.u)} (${CHAIN_NAMES[best.ch]}).`],
@@ -252,14 +253,16 @@ for (const c of cats) {
       ? 'Ennek a termékkörnek az árai a Kifli.hu és az Auchan nyilvános webáruházából jönnek. Az árak tájékoztató jellegűek, boltonként eltérhetnek.'
       : 'A Gazdasági Versenyhivatal Árfigyelő adatbázisából, amelybe az áruházláncok naponta töltik fel az áraikat. Az árak tájékoztató jellegűek, boltonként eltérhetnek.'],
   ];
-  const html = head(title, desc, `hol-olcsobb/${c.s}/`, 2, `<script type="application/ld+json">${JSON.stringify(ld)}</script><script type="application/ld+json">${JSON.stringify(ld2)}</script><script type="application/ld+json">${JSON.stringify(faqLd(qna))}</script>`) + `
+  const html = head(title, desc, `hol-olcsobb/${c.s}/`, 2, `<script type="application/ld+json">${JSON.stringify(ld)}</script><script type="application/ld+json">${JSON.stringify(faqLd(qna))}</script>`) + `
 <nav class="crumb"><a href="../../">Bármiár</a> › <a href="../">Hol olcsóbb?</a> › ${esc(c.g)}</nav>
 <h1>${esc(c.n)}: hol a legolcsóbb ma?</h1>
-<p class="lead">Ma a legjobb egységárat a <b>${CHAIN_NAMES[best.ch]}</b> adja: <b>${ft(best.e.u)}/${unitLabel(c.u)}</b>.${rows.length > 1 ? ` A legdrágább láncnál (${CHAIN_NAMES[worst.ch]}) ugyanez ${ft(worst.e.u)}/${unitLabel(c.u)}, a különbség ${Math.round((1 - best.e.u / worst.e.u) * 100)}%.` : ''}</p>
+<p>Adatnap: <time datetime="${esc(sourceDate)}">${esc(sourceDate)}</time>.</p>
+<p class="lead">A legalacsonyabb megfigyelt egységár: <b>${ft(best.e.u)}/${unitLabel(c.u)}</b>. Ezen az áron: <b>${esc(bestNames)}</b>.${rows.length > 1 ? ` A legdrágább láncnál (${CHAIN_NAMES[worst.ch]}) ugyanez ${ft(worst.e.u)}/${unitLabel(c.u)}, a különbség ${Math.round((1 - best.e.u / worst.e.u) * 100)}%.` : ''}</p>
 <div class="scroll"><table><thead><tr><th>Bolt</th><th>Legolcsóbb termék</th><th class="r">Ár</th><th class="r">Egységár</th></tr></thead><tbody>
-${rows.map((r, i) => `<tr${i ? '' : ' class="win"'}><td><b>${CHAIN_NAMES[r.ch]}</b></td><td>${esc(r.e.n)} <span class="m">${amount(r.e.k, c.u)}</span>${r.e.w ? ` <span class="akc">akció</span>` : ''}${r.e.l ? `<div class="m">kártyával: ${ft(r.e.l.u)}/${unitLabel(c.u)}</div>` : ''}</td><td class="r">${ft(r.e.p)}${r.e.w ? ` <s>${ft(r.e.w)}</s>` : ''}</td><td class="r">${ft(r.e.u)}/${unitLabel(c.u)}</td></tr>`).join('\n')}
+${rows.map(r => `<tr${r.e.u === best.e.u ? ' class="win"' : ''}><td><b>${CHAIN_NAMES[r.ch]}</b></td><td>${esc(r.e.n)} <span class="m">${amount(r.e.k, c.u)}</span>${r.e.w ? ` <span class="akc">akció</span>` : ''}${r.e.l ? `<div class="m">kártyával: ${ft(r.e.l.u)}/${unitLabel(c.u)}</div>` : ''}</td><td class="r">${ft(r.e.p)}${r.e.w ? ` <s>${ft(r.e.w)}</s>` : ''}</td><td class="r">${ft(r.e.u)}/${unitLabel(c.u)}</td></tr>`).join('\n')}
 </tbody></table></div>
 <p class="cta"><a class="btn" href="../../?l=${c.id}">Cetlire teszem, és kiszámolom a teljes bevásárlást</a></p>
+<p><a href="../../utmutatok/">Kosárvizsgálatok és számolási útmutatók</a></p>
 <h2>Miért érdemes a teljes listát nézni?</h2>
 <p>Egy termék ritkán dönti el, hova érdemes menni. A Bármiár a teljes bevásárlólistádat nézi egyszerre: megmondja, melyik boltból mit vegyél vagy rendelj, és forintra kiszámolja, mennyit spórolsz vele. ${c.x ? `Ennek a termékkörnek az árai a Kifli.hu és az Auchan saját webáruházából származnak (frissítve: ${c.x}); az Auchannál a kategória kiemelt termékeit nézzük.` : `A hivatalos adatbázis kategóriánként a láncok legolcsóbb, jellemző kiszerelésű termékét mutatja (${c.f}).`}</p>
 ${trend}
