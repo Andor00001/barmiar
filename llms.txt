@@ -24,6 +24,7 @@
 - [Hivatalos akciós újságok](https://barmiar.hu/ujsagok.html): ellenőrzött áruházi forrásoldalak
 - [Mai akciók](https://barmiar.hu/akciok/): a nap legnagyobb kedvezményei, boltonként is
 - [Hol olcsóbb?](https://barmiar.hu/hol-olcsobb/): 168 termékkategória ára boltonként
+- [Bevásárlási útmutatók](https://barmiar.hu/utmutatok/): bolti és online kosár, plusz megálló, kiszerelés és árforrások
 - [Oldaltérkép](https://barmiar.hu/sitemap.xml)
 
 ## Hivatkozás
