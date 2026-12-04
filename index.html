@@ -186,6 +186,14 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 label.check{display:flex;gap:9px;align-items:flex-start;font-size:14.5px}
 label.check input{width:18px;height:18px;margin-top:2px;accent-color:var(--blue);flex:none}
 .receipt{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+#plan{scroll-margin-top:100px}
+#plan:focus-visible{outline:2px solid var(--blue);outline-offset:5px}
+.plan-total{border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:14px 16px;margin:0 0 14px;min-width:0}
+.plan-total h3{margin:0 0 3px;font-size:16px;line-height:1.3}
+.plan-total .num{font-size:clamp(23px,6.5vw,36px);line-height:1.2;overflow-wrap:anywhere;white-space:normal}
+.plan-total p{margin:6px 0 0}
+.plan-total.incomplete{border:2px solid currentColor}
+@media (max-width:700px){.np-new{min-height:44px}.receipt{padding:14px}#plan{scroll-margin-top:75px}.ladder button{min-height:44px}}
 .receipt.print{animation:rise .35s ease-out}
 @keyframes rise{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.receipt.print{animation:none}}
@@ -425,7 +433,7 @@ nav.main a.hot[aria-current="page"]{background:var(--promo);color:var(--promo-in
         </div>
       </div>
     </div>
-    <div id="plan" aria-live="polite"><div class="receipt"><p style="margin:6px 0 4px">Árak betöltése…</p></div></div>
+    <div id="plan" role="region" aria-label="Ár-összehasonlítás eredménye" aria-live="polite" tabindex="-1"><div class="receipt"><p style="margin:6px 0 4px">Árak betöltése…</p></div></div>
   </div>
   <div class="sec-h"><h2>Legutóbb jelentett top akciók</h2><a href="#akciok">Összes akció</a></div>
   <div class="deals" id="home-deals" style="margin-bottom:40px"></div>
@@ -751,7 +759,7 @@ function doBuild(){var ta=$('add-text');if(ta.value.trim())addText(ta.value);
   loadProducts();
   if(gate()==='press'){S.counted=S.cetliNo;}
   if(location.hash&&location.hash!=='#terv'&&location.hash!=='#terv-h')location.hash='terv';
-  render();setTimeout(function(){var t=$('terv-h');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})},40)}
+  render();setTimeout(function(){var t=$('plan');if(!t||!t.getClientRects().length)return;t.focus({preventScroll:true});var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;t.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'})},40)}
 function bump(){try{fetch(SB+'/rest/v1/rpc/bump_build',{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},body:JSON.stringify({p_email:S.reg})}).then(function(r){return r.ok?r.json():null}).then(function(n){if(typeof n==='number'&&n>0){S.used=n;save()}}).catch(function(){})}catch(e){}}
 
 /* ---------- kirajzolás ---------- */
@@ -801,9 +809,16 @@ function packsHTML(P){var h='',wish=PLAN===PW;
       if(pk.toFree>0)h+='<div class="prog" role="img" aria-label="Ingyenes szállításig hátralévő rész"><i style="width:'+Math.round(pk.sub/o.free*100)+'%"></i></div>'}
     h+='</div>'});
   return h}
+function offerLabel(p){return ft(p.paid)+((p.missing.length||S.custom.length)?' · részösszeg':'');}
 function tabsHTML(){var ok=gate()==='ok',a=PB&&PB.rec,b=PW&&PW.rec;
-  return'<div class="tabs" role="group" aria-label="Melyik lista szerint számoljunk?"><button type="button" data-act="list" data-l="best" aria-pressed="'+(S.list!=='wish')+'">Legjobb áron<small>'+(ok&&a?ft(a.paid):'a legolcsóbb megfelelő')+'</small></button><button type="button" data-act="list" data-l="wish" aria-pressed="'+(S.list==='wish')+'">Kívánság szerint<small>'+(ok&&b?ft(b.paid):'pontosan az a márka')+'</small></button></div>'}
-function renderPlan(){var el=$('plan'),P=shown(),G=gate(),head='<div class="receipt" id="receipt">'+tabsHTML();
+  return'<div class="tabs" role="group" aria-label="Melyik lista szerint számoljunk?"><button type="button" data-act="list" data-l="best" aria-pressed="'+(S.list!=='wish')+'">Legjobb áron<small>'+(ok&&a?offerLabel(a):'a legolcsóbb megfelelő')+'</small></button><button type="button" data-act="list" data-l="wish" aria-pressed="'+(S.list==='wish')+'">Kívánság szerint<small>'+(ok&&b?offerLabel(b):'pontosan az a márka')+'</small></button></div>'}
+function planTotalHTML(p,customCount){
+  var missing=p.missing.length+customCount;
+  var title=missing?'Beárazott tételek részösszege':'Becsült fizetendő';
+  var info=missing?'Nincs teljes végösszeg: '+missing+' cetlitételhez nincs ár.':p.fees?'Tartalmazza a becsült kiszállítást.':'A beárazott termékek összege.';
+  return '<section class="plan-total'+(missing?' incomplete':'')+'"><h3>'+title+'</h3><strong class="num">'+ft(p.paid)+'</strong><p>'+info+'</p>'+(p.stops?'<p class="hint">A plusz megállók becsült értéke külön: '+ft(p.stops)+'.</p>':'')+'</section>';
+}
+function renderPlan(){var el=$('plan'),P=shown(),G=gate(),receiptStart='<div class="receipt" id="receipt">',head=receiptStart+tabsHTML();
   var custNote=S.custom.length?'<div class="pack"><div class="pack-h"><h3>Ár nélkül a cetlin</h3><span class="badge">bárhol megveheted</span></div><p class="note" style="font-size:15px;color:var(--ink)">'+S.custom.map(esc).join(', ')+'</p><p class="note">Ezekre nincs hivatalos áradat, ezért a megtakarításba nem számoltuk bele. A pipálható cetlin ott vannak.</p></div>':'';
   if(!S.items.length){el.innerHTML=head+(S.custom.length?custNote+'<div class="actions"><a class="btn" href="#cetli">Tovább a vásárláshoz</a></div>':'<p style="margin:14px 0 4px">Ide kerül a terved, amint felírtál valamit a cetlire.</p>')+'</div>';return}
   if(G==='press'){el.innerHTML=head+'<div class="tagbox"><p><b style="color:var(--ink);font-size:19px">Kész a cetlid?</b><br>Egy gombnyomás, és megmutatjuk, melyik boltból mit vegyél, és mennyit spórolsz vele.</p></div><button class="btn big" type="button" data-act="build">Hasonlítsd össze az árakat</button>'+quotaNote()+'</div>';return}
@@ -814,30 +829,33 @@ function renderPlan(){var el=$('plan'),P=shown(),G=gate(),head='<div class="rece
   if(!P){var mins=PLAN.chs.filter(function(c){return c.k==='online'}).map(function(c){return onOf(c.s).min});
     el.innerHTML=head+'<p style="margin:16px 0 6px;font-weight:700">Ezzel a beállítással nem jön ki terv.</p><p class="hint">'+(PLAN.chs.length?(S.mode==='online'?'A kosarad nem éri el egyik online bolt minimális rendelési értékét sem'+(mins.length?' (a legkisebb '+ft(Math.min.apply(null,mins))+')':'')+'. Tegyél még a cetlire, írd át a minimumot a beállításoknál, vagy válts Vegyesen módra.':'A kiválasztott boltokban nincs meg, amit felírtál.'):'Válassz ki legalább egy boltot.')+'</p></div>';return}
   var sv=PLAN.avg-P.paid,pct=PLAN.avg?Math.round(sv/PLAN.avg*100):0,one=PLAN.best[1],n=0,wish=PLAN===PW;P.packs.forEach(function(p){n+=p.rows.length});
-  var h=head+'<div class="r-head" style="padding-top:8px"><span>'+(wish?'Kívánság szerinti terv':'Legjobb áras terv')+'</span><span>'+P.packs.length+' '+(P.packs.length>1?'csomag':'hely')+' · '+n+' tétel</span></div><div class="tagbox">';
-  if(sv>0)h+='<div class="tag"><small>Ennyit spórolsz</small><b>'+ft(sv)+'</b></div><p>Az átlagos bolti árakhoz képest <b>'+pct+'%-kal</b> fizetsz kevesebbet. '+(one&&!one.missing.length&&one!==P&&one.paid>P.paid?'A legolcsóbb egyetlen bolthoz képest is <b>'+ft(one.paid-P.paid)+'</b> marad nálad.':P.k===1?'Ehhez elég egyetlen helyre menned.':'')+' <span class="hint" style="display:block;margin-top:4px">Heti bevásárlásként ez évente kb. <span class="num">'+ft(sv*52)+'</span>.</span></p>';
+  var complete=!P.missing.length&&!S.custom.length;
+  var h=receiptStart+planTotalHTML(P,S.custom.length)+tabsHTML()+'<div class="r-head" style="padding-top:8px"><span>'+(wish?'Kívánság szerinti terv':'Legjobb áras terv')+'</span><span>'+P.packs.length+' '+(P.packs.length>1?'csomag':'hely')+' · '+n+' tétel</span></div><div class="tagbox">';
+  if(!complete)h+='<p>Amíg hiányzik ár a cetliről, nem számolunk teljes kosárra megtakarítást.</p>';
+  else if(sv>0)h+='<div class="tag"><small>Megtakarítás az átlaghoz képest</small><b>'+ft(sv)+'</b></div><p>Az átlagos bolti árakhoz képest <b>'+pct+'%-kal</b> alacsonyabb a becsült fizetendő. '+(one&&!one.missing.length&&one!==P&&one.paid>P.paid?'A legolcsóbb egyetlen bolthoz képest: <b>'+ft(one.paid-P.paid)+'</b> különbség.':P.k===1?'Ehhez elég egy hely.':'')+'</p>';
   else h+='<p><b style="color:var(--ink)">Ennél a kosárnál nincs megtakarítás az átlagárakhoz képest.</b> '+(P.fees?'A szállítási díj elviszi a különbséget. Nagyobb kosárral vagy személyes vásárlással jobban jársz.':'')+'</p>';
   h+='</div>';
-  if(wish){var tot=0,ok=0;items().forEach(function(it){if(it.w){tot++;if(wishList(it))ok++}});var a=PB&&PB.rec,d=a?P.paid-a.paid:0;
+  if(wish){var tot=0,ok=0;items().forEach(function(it){if(it.w){tot++;if(wishList(it))ok++}});var a=complete&&PB&&PB.rec&&!PB.rec.missing.length?PB.rec:null,d=a?P.paid-a.paid:0;
     h+='<div class="verdict">A cetlid '+tot+' márkás tételéből <b>'+ok+'</b> pontos találat'+(ok<tot?', a többinél a legolcsóbb megfelelőt mutatjuk':'')+'.'+(a?' A márkahű lista '+(d>0?'<b class="no">'+ft(d)+'-tal drágább</b>':d<0?'<b class="ok">'+ft(-d)+'-tal olcsóbb</b>':'ugyanannyiba kerül')+', mint a legjobb áras.':'')+'</div>'}
   else if(hasWish())h+='<div class="verdict">Márkát is írtál a cetlire. Itt a legolcsóbb megfelelő termékkel számolunk; a <b>Kívánság szerint</b> fülön pontosan azt árazzuk, amit kértél.</div>';
   h+='<div class="eyebrow" style="margin:6px 0 8px">Hány helyről vennéd?</div><div class="ladder">';
   for(var k=1;k<PLAN.best.length;k++){var b=PLAN.best[k];if(!b)continue;var isRec=b===PLAN.rec,prev=PLAN.best[k-1],dd='';
-    if(b.missing.length)dd='<span class="d">'+b.missing.length+' tétel hiányzik</span>';
+    if(b.missing.length||S.custom.length)dd='<span class="d">Részösszeg · '+(b.missing.length+S.custom.length)+' tétel ár nélkül</span>';
     else if(k===1||!prev||prev.missing.length)dd='<span class="d">'+esc(b.packs.map(function(p){return p.ch.s.n}).join(', '))+'</span>';
     else{var diff=prev.paid-b.paid;dd='<span class="d'+(diff>0?' good':'')+'">'+(diff>0?'+1 hely: −'+ft(diff):'nem olcsóbb')+'</span>'}
     h+='<button type="button" data-act="k" data-k="'+k+'" aria-pressed="'+(b===P)+'"><span class="k">'+k+' hely'+(isRec?'<span class="best">ajánlott</span>':'')+'</span><span class="num">'+ft(b.paid)+'</span><br>'+dd+'</button>'}
   h+='</div>'+packsHTML(P)+custNote;
   if(P.missing.length)h+='<div class="warn" style="margin:6px 0 10px">A kiválasztott boltokban nincs rá adat: '+P.missing.map(function(m){return esc((m.w?m.w+' ':'')+C[m.pid].n)}).join(', ')+'.</div>';
-  if(PALT&&P.fees>=0&&P.packs.some(function(p){return p.ch.k==='online'})){var dv=PALT.total-P.total;
+  if(complete&&PALT&&!PALT.missing.length&&P.fees>=0&&P.packs.some(function(p){return p.ch.k==='online'})){var dv=PALT.total-P.total;
     h+='<div class="verdict"><b class="'+(dv>=0?'ok':'no')+'">'+(dv>=0?'Megéri házhoz kérni.':'A kiszállítás kényelmi felárral jár.')+'</b> Rendelve szállítással együtt <span class="num">'+ft(P.paid)+'</span>. Ha mindent személyesen vennél meg: <span class="num">'+ft(PALT.paid)+'</span>'+(PALT.k>1?', '+PALT.k+' boltból'+(PALT.stops?' (a plusz megállók nálad '+ft(PALT.stops)+'-ot érnek)':''):'')+'. '+(dv>=0?'Így a rendelés <b>'+ft(dv)+'-tal jobb</b>.':'A különbség <b>'+ft(-dv)+'</b>.')+'</div>'}
   var inP=P.packs.map(function(p){return p.ch.id});
   PLAN.out.filter(function(o){return inP.indexOf(o.s.id+':o')<0}).slice(0,3).forEach(function(o){h+='<div class="tip" style="margin-top:8px"><span><b>'+esc(o.s.n)+'</b> házhoz most kimarad: a minimum rendelés '+ft(o.min)+', a kosarad ott '+ft(o.sub)+'. Még <b>'+ft(o.min-o.sub)+'</b> hiányzik.</span></div>'});
   h+='<div class="totals"><div><span>Termékek</span><span class="num">'+ft(P.goods)+'</span></div>';
   if(P.fees)h+='<div><span>Szállítási díjak (becsült)</span><span class="num">'+ft(P.fees)+'</span></div>';
-  h+='<div class="big"><span>Fizetendő kb.</span><span class="num">'+ft(P.paid)+'</span></div><div><span>Ugyanez átlagos árakon</span><span class="num">'+ft(PLAN.avg)+'</span></div><div><span>Ugyanez a legdrágább helyeken</span><span class="num">'+ft(PLAN.max)+'</span></div>';
-  if(sv>0)h+='<div class="save"><span>Megtakarítás</span><span class="num">'+ft(sv)+'</span></div>';
-  if(S.budget>0)h+='<div style="'+(S.budget>=P.paid?'color:var(--save)':'color:var(--promo)')+';font-weight:700"><span>'+(S.budget>=P.paid?'A '+ft(S.budget)+'-os keretedből marad':'A '+ft(S.budget)+'-os keretedet túlléped')+'</span><span class="num">'+ft(Math.abs(S.budget-P.paid))+'</span></div>';
+  h+='<div class="big"><span>'+(complete?'Fizetendő kb.':'Beárazott részösszeg')+'</span><span class="num">'+ft(P.paid)+'</span></div>';
+  if(complete)h+='<div><span>Ugyanez átlagos árakon</span><span class="num">'+ft(PLAN.avg)+'</span></div><div><span>Ugyanez a legdrágább helyeken</span><span class="num">'+ft(PLAN.max)+'</span></div>';
+  if(complete&&sv>0)h+='<div class="save"><span>Megtakarítás</span><span class="num">'+ft(sv)+'</span></div>';
+  if(complete&&S.budget>0)h+='<div style="'+(S.budget>=P.paid?'color:var(--save)':'color:var(--promo)')+';font-weight:700"><span>'+(S.budget>=P.paid?'A '+ft(S.budget)+'-os keretedből marad':'A '+ft(S.budget)+'-os keretedet túlléped')+'</span><span class="num">'+ft(Math.abs(S.budget-P.paid))+'</span></div>';
   h+='</div><div class="actions"><a class="btn" href="#cetli">Tovább a vásárláshoz</a><button class="btn ghost" type="button" data-act="share">Küldés telefonra</button><button class="btn ghost" type="button" data-act="copy">Másolás</button></div>'+(S.example?'':quotaNote());
   el.innerHTML=h+'</div>';
   if(lastPaid!==P.paid+':'+P.k){lastPaid=P.paid+':'+P.k;var rc=$('receipt');rc.classList.add('print');rc.addEventListener('animationend',function(){rc.classList.remove('print')},{once:true})}
@@ -847,7 +865,7 @@ function planText(){var P=gate()==='ok'?shown():null,o;
   o=['Bármiár bevásárlóterv'];
   P.packs.forEach(function(pk){o.push('');o.push(pk.ch.s.n.toUpperCase()+' ('+kind(pk.ch)+') · '+ft(pk.sub));pk.rows.forEach(function(r){var p=C[r.it.pid];o.push('  [ ] '+p.n+' '+amt(p,r.it.q)+' – '+r.e.n+' · '+ft(r.sum))});if(pk.fee)o.push('  szállítás kb. '+ft(pk.fee))});
   if(S.custom.length){o.push('');o.push('ÁR NÉLKÜL (bárhol megveheted)');S.custom.forEach(function(c){o.push('  [ ] '+c)})}
-  o.push('');o.push('Fizetendő kb. '+ft(P.paid));if(PLAN.avg>P.paid)o.push('Megtakarítás az átlagárakhoz képest: '+ft(PLAN.avg-P.paid));o.push(shareUrl());return o.join('\n')}
+  o.push('');o.push((P.missing.length||S.custom.length?'Beárazott részösszeg: ':'Fizetendő kb. ')+ft(P.paid));if(!P.missing.length&&!S.custom.length&&PLAN.avg>P.paid)o.push('Megtakarítás az átlagárakhoz képest: '+ft(PLAN.avg-P.paid));o.push(shareUrl());return o.join('\n')}
 function renderCetli(){var P=shown(),G=gate();$('cetli-lock').innerHTML=G==='ok'?'':lockHTML('cetli',G);$('cetli-body').hidden=G!=='ok';if(G!=='ok')return;
   var custCard=S.custom.length?'<div class="panel"><div class="pack-h" style="margin:0"><h3 style="font:800 22px/1 var(--f)">Bárhol megveheted</h3><span class="badge">ár nélkül</span></div><ul class="todo">'+S.custom.map(function(c,ci){var key='x|'+c;return'<li><label><input type="checkbox" id="cx-'+ci+'" data-done="'+esc(key)+'"'+(S.done[key]?' checked':'')+'><span>'+esc(c)+'</span><span></span></label></li>'}).join('')+'</ul></div>':'';
   if(!P){$('shop').innerHTML=custCard||'<p class="hint">Előbb írj fel valamit a cetlire, és hasonlítsd össze az árakat.</p>'}
