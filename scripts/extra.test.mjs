@@ -28,3 +28,21 @@ test('soft drinks exclude vodka even when the brand name contains cola', () => {
   assert.equal(softDrink('marka zoldalma szensavas uditoital 2 l'), true);
   assert.equal(softDrink('szensavmentes uditoital'), false);
 });
+
+test('Coop offers keep their condition in the name and the unconditional price as the old price', async () => {
+  const { parseCoop } = await import('./extra.mjs');
+  const item = (type, title, inner) => `<a href="/termek?gtin=1" class="item global-product-item sale-type-${type}"><h3 class="title">${title}</h3>${inner}</a>`;
+  const html = '<p>Érvényes: 2026. 12. 03. - 2026. 12. 09.</p>'
+    + item('normal', 'Bonduelle csemegekukorica 340 g', '<div class="global-badge double super-price"><p><strong>599 </strong> Ft/db</p></div>')
+    + item('coop_klub', 'Cоор Earl Grey tea 30 g', '<div class="price">1 399 Ft/db</div><div class="global-badge double coop-tv"><p><strong>1 299</strong> Ft/db</p></div>')
+    + item('sporoljon_tobbet', 'Süsü üdítőital 1000 ml', '<div class="price">699 Ft/db</div><div class="gray">2 db termék vásárlása esetén</div><div class="global-badge double quantity"><p><strong>599</strong> Ft/db</p></div>')
+    + item('ismeretlen', 'Valami 1 kg', '<div class="price">999 Ft/db</div><div class="global-badge"><strong>1</strong></div>');
+  const r = parseCoop(html);
+  assert.equal(r.length, 3);
+  assert.deepEqual(r[0], { s: 'coop', n: 'Bonduelle csemegekukorica 340 g', k: 0.34, u: 'kg', p: 599, w: 0, v: '12.03. - 12.09.' });
+  assert.equal(r[1].n, 'Coop Earl Grey tea 30 g – Coop Klub-kártyával');
+  assert.equal(r[1].p, 1299); assert.equal(r[1].w, 1399);
+  assert.equal(r[2].n, 'Süsü üdítőital 1000 ml – 2 db vásárlása esetén');
+  assert.equal(r[2].k, 1);
+  assert.equal(flyerAppliesToday(r[2].v, null, '2026-12-09'), true);
+});

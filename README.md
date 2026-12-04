@@ -45,3 +45,10 @@ A `signups` és `outbound_clicks` táblák a `barmiar` Supabase-projektben vanna
 - További fejlesztés előtt forrásonként dokumentálandó: hivatalos feed vagy újraközlési engedély; robothozzáférés; megjelenési ütemezés; forrásdátum és érvényesség; hibás ár eszkalációja. Ne kerüljön publikálásra AI-által becsült ár.
 - Javasolt REA AI feladat: adatforrások és hibajelzések elemzése, de emberi/automatikus validációs kapuval. Javasolt Artcraft feladat: eredeti arculati kiegészítők és közösségi kreatívok, nem megtévesztő ár- vagy termékfotók készítése.
 - A PR közzététele előtt ellenőrizendő: a regisztráció nélküli első és második cetli; mobil navigáció; szűrés; hivatalos linksor; `node scripts/update.mjs` sikeres futása; az előálló sitemap és llms.txt; a korábban telepített PWA cache frissítése.
+
+## Coop heti akciók és ingyenes forrásvizsgálat (2026-12-04)
+
+- A `scripts/extra.mjs` naponta egyszer a Coop nyilvános akciós oldalát is olvassa (kb. 170 ajánlat, érvényességgel). A kártyás, kuponos és többdarabos ár feltétele a terméknév mellett látszik.
+- A Coop csak az Akciók fülön szerepel, a bolti szétosztásban nem, mert teljes árlistát nem közöl.
+- Az `ujsagok.html` 9 lánc hivatalos oldalára mutat (új: Coop, CBA, Príma).
+- Részletek, elvetett források és versenytársak: `docs/ingyenes-arforrasok-2026-12.md`.

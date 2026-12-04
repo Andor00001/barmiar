@@ -14,7 +14,7 @@ const CHAINS = {
   'e313905a-b57e-4016-b4d2-1d1f45e53157': 'muller',
 };
 const TITLE_FOCUS = new Set(['tojas', 'fokhagyma', 'eper', 'csirkemellfile']);
-const CHAIN_NAMES = { kifli: 'Kifli.hu', aldi: 'Aldi', auchan: 'Auchan', lidl: 'Lidl', penny: 'Penny', spar: 'Spar', tesco: 'Tesco', dm: 'dm', rossmann: 'Rossmann', muller: 'Müller' };
+const CHAIN_NAMES = { kifli: 'Kifli.hu', aldi: 'Aldi', auchan: 'Auchan', lidl: 'Lidl', penny: 'Penny', spar: 'Spar', tesco: 'Tesco', dm: 'dm', rossmann: 'Rossmann', muller: 'Müller', coop: 'Coop' };
 // kategória-azonosító: [rövid név, keresőszavak ékezet nélkül]
 const CAT = {
   1: ['Friss tej 2,8%', 'tej,friss tej,esl tej'], 2: ['Friss tej 1,5%', 'tej 1.5,zsirszegeny tej,felzsiros tej'],
@@ -89,7 +89,7 @@ const leaves = [];
 
 const cats = []; const slugs = new Set(); let productCount = 0;
 // az összes termék a termékkeresőhöz és a „Kívánság szerint” listához: [név, kategória, kiszerelés, árak láncsorrendben(, eltérő egység)]
-const ORDER = ['lidl', 'aldi', 'penny', 'tesco', 'auchan', 'spar', 'dm', 'rossmann', 'muller', 'kifli'];
+const ORDER = ['lidl', 'aldi', 'penny', 'tesco', 'auchan', 'spar', 'dm', 'rossmann', 'muller', 'kifli', 'coop'];
 const allProducts = [];
 for (const leaf of leaves) {
   let products = [], off = 0, total = Infinity;
@@ -188,7 +188,7 @@ else {
 for (const c of extra.cats) { while (slugs.has(c.s)) c.s += '-' + c.id; slugs.add(c.s); cats.push(c); }
 allProducts.push(...extra.rows);
 console.log(`Kiegészítő forrás: ${extra.cats.length} kategória, ${extra.rows.length} termék. ${extra.log.join(' | ')}`);
-await writeFile('data/prices.json', JSON.stringify({ updated: today, source: 'GVH Árfigyelő (arfigyelo.gvh.hu); sör, üdítő, csokoládé: Kifli.hu és Auchan webáruház', products: productCount + extra.rows.length, chains: CHAIN_NAMES, cats }));
+await writeFile('data/prices.json', JSON.stringify({ updated: today, source: 'GVH Árfigyelő (arfigyelo.gvh.hu); sör, üdítő, csokoládé: Kifli.hu és Auchan webáruház; heti akciók: Lidl, Penny, Aldi, Coop honlapja', products: productCount + extra.rows.length, chains: CHAIN_NAMES, cats }));
 if (allProducts.length > 5000) await writeFile('data/products.json', JSON.stringify({ updated: today, chains: ORDER, p: allProducts }));
 
 // napi legjobb egységár kategóriánként – ebből épül az ártrend
@@ -307,7 +307,7 @@ const byChain = {}; for (const d of deals) (byChain[d.ch] || (byChain[d.ch] = []
 const chainLinks = depth => `<p class="links">${ORDER.filter(ch => byChain[ch]).map(ch => `<a href="${'../'.repeat(depth)}akciok/${ch}/">${CHAIN_NAMES[ch]} akciók (${byChain[ch].length})</a>`).join(' ')}</p>`;
 const faq = [
   ['Honnan származnak az akciós árak?', 'Az áruházláncok naponta jelentik áraikat a Gazdasági Versenyhivatal Árfigyelő adatbázisába, az akciós árat külön megjelölve. A Bármiár ebből számolja a kedvezmény mértékét, naponta kétszer frissítve.'],
-  ['Melyik boltok akciói szerepelnek?', 'Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann és Müller.'],
+  ['Melyik boltok akciói szerepelnek?', 'Ezen az oldalon az Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann és Müller GVH-nak jelentett akciós árai. A Bármiár főoldalán, az Akciók fülön ezen felül a Lidl, Penny, Aldi és Coop heti szórólap-ajánlatai is láthatók, a boltok saját honlapjáról.'],
   ['Mennyibe kerül a Bármiár?', 'A cetli, az akciók és a termékkereső ingyenes. A teljes lista bolti szétosztása az első alkalommal regisztráció nélkül, utána ingyenes regisztrációval korlátlanul használható.'],
   ['Hogyan lesz az akciókból bevásárlóterv?', 'Tedd a termékeket a cetlire, és a Bármiár kiszámolja, melyik boltból mit érdemes venni vagy rendelni, a kiszállítási díjjal és a minimális rendelési értékkel együtt.'],
 ];

@@ -113,7 +113,29 @@ function nuxt(html) {
     const o = {}; for (const key in v) o[key] = res(v[key], d + 1); return o; };
   return { arr, res };
 }
-// Heti szórólap-ajánlatok a boltok saját honlapjáról (Lidl, Penny, Aldi). A Tesco elutasítja a robotot, a Spar tiltja: azokat nem olvassuk.
+// Coop heti akciói (www.coop.hu/akcios-termekek – a robots.txt engedi, egy kérés naponta).
+// A Coop nem közöl teljes árlistát, csak az akciós termékeit, ezért a Coop a cetli bolti szétosztásában nem szerepel, csak az akciók között.
+// Feltételes árnál (Coop Klub-kártya, kupon, több darab vásárlása) a feltétel a termék nevében látszik, a feltétel nélküli ár pedig „régi árként”.
+const ftNum = t => +String(t || '').replace(/&nbsp;|\s/g, '').replace(/[^\d]/g, '') || 0;
+export function parseCoop(html) {
+  const out = [], heads = [...String(html).matchAll(/Érvényes:\s*\d{4}\.\s*(\d{2})\.\s*(\d{2})\.\s*-\s*\d{4}\.\s*(\d{2})\.\s*(\d{2})\./g)];
+  for (const m of String(html).matchAll(/<a [^>]*class="item global-product-item sale-type-([a-z_]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const type = m[1], b = m[2];
+    // a Coop néhány nevében cirill betű áll latin helyett (pl. „Cоор”): a kereséshez visszaírjuk latinra
+    const name = tidy(unesc(((b.match(/<h3 class="title">([\s\S]*?)<\/h3>/) || [])[1] || '').replace(/<[^>]+>/g, '')).replace(/[аАсСеЕоОрРхХуКкМНТВ]/g, ch => 'aAcCeEoOpPxXyKkMHTB'['аАсСеЕоОрРхХуКкМНТВ'.indexOf(ch)]));
+    const reg = ftNum((b.match(/<div class="price">\s*([\d\s ]+)\s*Ft/) || [])[1]);
+    const badge = ftNum((b.match(/<div class="global-badge[\s\S]*?<strong>([\d\s ]+)<\/strong>/) || [])[1]);
+    const p = badge || reg; if (!name || !(p > 0)) continue;
+    const h = heads.filter(x => x.index < m.index).pop();
+    const qty = (b.match(/<div class="gray">\s*(\d+)\s*db termék vásárlása esetén/) || [])[1];
+    const cond = type === 'coop_klub' ? 'Coop Klub-kártyával' : type === 'coop_klub_kupon' ? 'Coop Klub-kuponnal' : type === 'sporoljon_tobbet' && +qty > 1 ? qty + ' db vásárlása esetén' : '';
+    if (type !== 'normal' && !cond) continue; // ismeretlen akciótípus: inkább kihagyjuk
+    const u = unitOf(name);
+    out.push({ s: 'coop', n: cond ? name + ' – ' + cond : name, k: u ? amount(name, u) : 0, u, p, w: reg > p ? reg : 0, v: h ? `${h[1]}.${h[2]}. - ${h[3]}.${h[4]}.` : '' });
+  }
+  return out;
+}
+// Heti szórólap-ajánlatok a boltok saját honlapjáról (Lidl, Penny, Aldi, Coop). A Tesco elutasítja a robotot, a Spar tiltja: azokat nem olvassuk.
 export async function fetchFlyers() {
   const items = [], log = [], page = async (host, url) => { try { return await get(host, url, false); } catch (e) { if (blocked[host]) throw e; return null; } };
   try {
@@ -157,6 +179,7 @@ export async function fetchFlyers() {
       }
     }
   } catch (e) { log.push('Aldi: ' + e.message); }
+  try { items.push(...parseCoop(await get('coop', 'https://www.coop.hu/akcios-termekek/', false))); } catch (e) { log.push('Coop: ' + e.message); }
   const seen = new Set();
   return { items: items.filter(x => { const key = x.s + '|' + x.n + '|' + x.p; if (seen.has(key)) return false; seen.add(key); return true; }), log };
 }
@@ -166,7 +189,8 @@ export async function fetchExtra({ ORDER, norm, slugify, today, flyers = [] }) {
   for (const def of EXTRA) {
     let prods = [];
     for (const [nm, fn] of [['kifli', kifli], ['auchan', auchan]]) { try { prods = prods.concat(await fn(def)); } catch (e) { log.push(def.n + ': ' + e.message); } }
-    for (const f of flyers) if (f.u === def.u && f.k > 0 && def.fk(norm(f.n), f.k)) prods.push({ ch: f.s, n: /\d\s*(ml|l|g|kg)\b/i.test(f.n) ? f.n : f.n + ' ' + String(f.k).replace('.', ',') + ' ' + f.u, k: f.k, p: f.p, w: f.w });
+    // a feltételhez kötött Coop-ár (kártya, kupon, több darab) nem lehet egy termékkör „legjobb ára”: csak az Akciók között látszik
+    for (const f of flyers) if (f.u === def.u && f.k > 0 && !(f.s === 'coop' && / – (Coop Klub|\d+ db vásárlása)/.test(f.n)) && def.fk(norm(f.n), f.k)) prods.push({ ch: f.s, n: /\d\s*(ml|l|g|kg)\b/i.test(f.n) ? f.n : f.n + ' ' + String(f.k).replace('.', ',') + ' ' + f.u, k: f.k, p: f.p, w: f.w });
     const seen = new Set(); prods = prods.filter(x => { const key = x.ch + '|' + x.n + '|' + x.k; if (seen.has(key)) return false; seen.add(key); return true; });
     if (!prods.length) continue;
     const us = prods.map(x => x.p / x.k).sort((a, b) => a - b), med = us[Math.floor(us.length / 2)];
