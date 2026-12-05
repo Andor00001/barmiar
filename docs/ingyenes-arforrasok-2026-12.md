@@ -21,7 +21,7 @@ Cél: minél több valós ár, pénzkiadás nélkül. Csak olyan forrás kerül 
 
 ## Mit csinálnak a hasonló oldalak, és mi lehet a következő ingyenes lépés
 - **GVH Árfigyelő**: bevásárlólista, térképes boltszűrő, bővülő termékkörök. → Nálunk megvan a cetli; a térképes szűrő nem kell, mert a GVH szerint a láncok ára többnyire országosan egységes.
-- **Trolley (UK)**: árriasztás, árváltozás-történet, vonalkód-olvasás, „olcsóbb helyettesítő”. → A napi legjobb egységár-történet (`data/history.json`) már gyűlik; ingyenes, regisztráció nélküli „figyelt termékek” böngészőben tárolva megoldható, e-mailes riasztás nélkül.
+- **Trolley (UK)**: árriasztás, árváltozás-történet, vonalkód-olvasás, „olcsóbb helyettesítő”. → A napi legjobb egységár-történet (`data/history.json`) már gyűlik; **elkészült 2026-12-05-én** az ingyenes, regisztráció nélküli „figyelt termékek” lista, böngészőben tárolva, e-mailes riasztás nélkül.
 - **Flipp, Marktguru, Kimbino, újsággyűjtők**: minden lánc újságja egy helyen, a bevásárlólistához kötve. → Az Akciók fül ezt adja a Lidl, Penny, Aldi, Coop, Tesco, Spar ajánlataival; a CBA/Príma képes újság csak link.
 - **Olvasói ár-fotók** (`price_reports` tábla): napi automatikus ellenőrzés; blokkfotóból legfeljebb 10 egyértelmű tétel kerülhet be.
 

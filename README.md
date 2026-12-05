@@ -52,3 +52,11 @@ A `signups` és `outbound_clicks` táblák a `barmiar` Supabase-projektben vanna
 - A Coop csak az Akciók fülön szerepel, a bolti szétosztásban nem, mert teljes árlistát nem közöl.
 - Az `ujsagok.html` 9 lánc hivatalos oldalára mutat (új: Coop, CBA, Príma).
 - Részletek, elvetett források és versenytársak: `docs/ingyenes-arforrasok-2026-12.md`.
+
+## Figyelt termékek (2026-12-05)
+
+- A termékkeresőben és az akciók között a „☆ Figyelem” gombbal bármelyik termék megjelölhető (legfeljebb 40).
+- A lista a böngészőben él (`S.watch`, localStorage), regisztráció, e-mail és szerver nélkül. Költsége nincs.
+- A napi áradat betöltésekor a böngésző összeveti a legjobb árat az utoljára látottal. Árcsökkenésnél jelzés jelenik meg a főoldal tetején és a Termékek menüponton; a `#figyelt` link a listára visz.
+- Bejegyzésenként legfeljebb 8 árváltozást őrzünk meg (dátum, legjobb ár, bolt). A szórólap-ajánlatok nem figyelhetők, mert hetente más néven jelennek meg.
+

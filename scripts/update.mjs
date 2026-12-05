@@ -407,6 +407,7 @@ await writeFile('llms.txt', `# Bármiár (barmiar.hu)
 - Két lista: „Legjobb áron” (kategóriánként a legolcsóbb megfelelő termék) és „Kívánság szerint” (pontosan a felírt márka vagy termék).
 - Kosárbontás több bolt között személyes vásárlásra, online rendelésre vagy vegyesen; számol a kiszállítási díjjal, a minimális rendelési értékkel és a plusz megálló költségével.
 - Termékkereső az összes termék áraival, és napi akciólista boltonként.
+- Figyelt termékek: a megjelölt termékeknél az oldal jelzi, ha olcsóbb lett. A lista csak a látogató böngészőjében van, regisztráció nélkül.
 - Ár: a cetli, az akciók és a kereső ingyenes; a kosárbontás regisztráció nélkül is korlátlanul ingyenes.
 
 ## Oldalak
