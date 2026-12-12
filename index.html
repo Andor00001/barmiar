@@ -705,7 +705,9 @@ if(typeof module!=='undefined'&&module.exports){module.exports={CH:CH,setData:se
 if(typeof document==='undefined')return;
 
 /* ---------- beállítások, állapot ---------- */
-var SB='https://oohukeybypynkqahiwdf.supabase.co',SBKEY='sb_publishable_lFFfayT1zVNl65LnAyP4PA_p0CikFJB';
+/* Háttér: saját szerver (Rackhost VPS). Visszaváltás a felhős Supabase-re: HATTER='felho'. */
+var HATTERek={sajat:['https://adat.91-214-112-231.sslip.io','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzY1MzI0ODAwLCJleHAiOjIwODA2ODQ4MDB9.aGTG_uA3LeIHdNHIrbqRpHxwKqBLJQ-7G4_a_DLxzj0'],felho:['https://oohukeybypynkqahiwdf.supabase.co','sb_publishable_lFFfayT1zVNl65LnAyP4PA_p0CikFJB']};
+var HATTER='sajat',SB=HATTERek[HATTER][0],SBKEY=HATTERek[HATTER][1];
 var PREVIEW=/claude|anthropic|usercontent/.test(location.hostname)||location.protocol==='file:';
 var LIVE=PREVIEW?'https://barmiar.hu/':location.origin+location.pathname;
 var UTM='utm_source=barmiar.hu&utm_medium=referral&utm_campaign=kosarbonto';
