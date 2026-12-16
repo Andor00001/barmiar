@@ -3,14 +3,14 @@
 > Magyar bevásárlólista-optimalizáló és élelmiszerár-összehasonlító. A felhasználó felírja, mit venne, a Bármiár megmondja, melyik boltból mit érdemes venni vagy rendelni, és forintra kiszámolja a megtakarítást. Üzemelteti: Országos Rendezvényiroda Zrt.
 
 ## Tények (frissítve: 2026-12-16)
-- 15596 termék napi ára, 168 termékkategóriában, 9 áruházláncnál: Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann, Müller.
+- 15605 termék napi ára, 168 termékkategóriában, 9 áruházláncnál: Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann, Müller.
 - Adatforrás: a Gazdasági Versenyhivatal Árfigyelő adatbázisa (arfigyelo.gvh.hu), amelybe a láncok naponta jelentik áraikat. A sör, az üdítő és a csokoládé ára a Kifli.hu és az Auchan nyilvános webáruházából származik, naponta egyszer frissítve.
-- Ma 1067 akciós ár szerepel az adatbázisban.
+- Ma 1129 akciós ár szerepel az adatbázisban.
 - Mai kiemelt akció: Pöttyös Túró Rudi natúr túródesszert 30 g, Spar, 99 Ft (−62%, eredetileg 259 Ft).
 - Mai kiemelt akció: Lindor Tablet 60% 100 g, Kifli.hu, 899 Ft (−62%, eredetileg 2 339 Ft).
-- Mai kiemelt akció: TONY'S Étcsokoládé 50 g, Kifli.hu, 600 Ft (−50%, eredetileg 1 199 Ft).
-- Mai kiemelt akció: Tony's Chocolonely tejcsokoládé 50 g, Kifli.hu, 600 Ft (−50%, eredetileg 1 199 Ft).
-- Mai kiemelt akció: Persil Power Caps Color mosókapszula 35 mosás, Tesco, 3 895 Ft (−50%, eredetileg 7 790 Ft).
+- Mai kiemelt akció: Persil mosópor 50 mosás 2,75 kg, Tesco, 3 799 Ft (−51%, eredetileg 7 790 Ft).
+- Mai kiemelt akció: Persil Color mosópor 50 mosás 2,75 kg, Tesco, 3 799 Ft (−51%, eredetileg 7 790 Ft).
+- Mai kiemelt akció: PERSIL EXP. FRE. MOSÓ. SILAN ILL. 50 MOSÁS 2,25 L, Tesco, 3 799 Ft (−51%, eredetileg 7 790 Ft).
 
 ## Mit tud
 - Bevásárlócetli: szabad szöveges vagy diktált lista, pipálható, telefonra tehető, megosztható.
