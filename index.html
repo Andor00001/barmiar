@@ -363,7 +363,7 @@ nav.main a.hot[aria-current="page"]{background:var(--promo);color:var(--promo-in
 <header class="top"><div class="wrap">
   <a class="logo" href="#terv" aria-label="Bármiár, kezdőlap"><img src="brand/barmiar-logo.svg" alt="barmiar.hu – Legjobb árak bármiár-on" width="280" height="77" style="display:block;width:min(280px,76vw);height:auto"></a>
   <nav class="main" aria-label="Fő menü">
-    <a href="#terv">Cetli</a><a href="ujsagok.html">Akciós újságok</a><a href="#akciok" class="hot">% Akciók</a><a href="#termekek">Termékek</a><a href="#cetli">Vásárlás</a><a href="#boltok">Melyik bolt?</a><a href="#beepites">Beépítés</a>
+    <a href="#terv">Cetli</a><a href="ujsagok.html">Akciós újságok</a><a href="#akciok" class="hot">% Akciók</a><a href="#termekek">Termékek</a><a href="#cetli">Vásárlás</a><a href="#boltok">Melyik bolt?</a><a href="#beepites">Weboldalra ágyazás</a>
   </nav>
 </div></header>
 <nav class="tabbar" aria-label="Alsó menü"><a href="#terv">Cetli</a><a href="ujsagok.html">Akciós újságok</a><a href="#akciok" class="hot">% Akciók</a><a href="#termekek">Termékek</a><a href="#cetli">Vásárlás</a><a href="#boltok">Boltok</a></nav>
@@ -373,7 +373,7 @@ nav.main a.hot[aria-current="page"]{background:var(--promo);color:var(--promo-in
   <div id="watch-home"></div>
   <div class="hero">
     <div class="pitch">
-      <p style="font-weight:700;color:#E63946;margin:0 0 8px">Legjobb árak bármiár-on</p><h1>Írd fel a cetlire, és megmondjuk, hol a legolcsóbb</h1>
+      <p style="font-weight:700;color:#E63946;margin:0 0 8px">Legjobb árak bármiár-on</p><h1>Mit vennél? Megmondjuk, hol a legolcsóbb</h1>
       <p class="lead">A teljes listádat szétosztjuk a boltok között, rendelésre vagy személyes vásárlásra. A végén forintra látod, mennyi marad nálad.</p>
       <ol>
         <li>Felírod vagy bediktálod, ahogy a hűtőre írnád. Márkát is írhatsz.</li>
@@ -489,7 +489,7 @@ nav.main a.hot[aria-current="page"]{background:var(--promo);color:var(--promo-in
   </form>
   <div class="filters" style="align-items:center"><select id="find-sort" aria-label="Rendezés"><option value="u">Legjobb egységár elöl</option><option value="d">Legnagyobb árkülönbség elöl</option><option value="n">Név szerint</option></select><span class="hint" id="find-count"></span></div>
   <div id="find-res"></div>
-  <div class="sec-h" style="margin-top:30px"><h2>Olvasói beküldött árak</h2><span class="hint">Tesco, Spar és bármelyik bolt: amit valaki a polcon látott.</span></div>
+  <div class="sec-h" style="margin-top:30px"><h2>Polcon látott árak</h2><span class="hint">Tesco, Spar és bármelyik bolt: amit valaki a polcon látott.</span></div>
   <div class="filters" style="align-items:center"><select id="rep-f-chain" aria-label="Szűrés boltra"><option value="">Minden bolt</option></select><label class="check" style="font-size:14.5px"><input type="checkbox" id="rep-f-photo"><span>Csak fotóval igazolt</span></label></div>
   <div id="rep-list"></div>
   <details class="panel" style="margin-top:14px" id="rep-box">
@@ -729,8 +729,8 @@ function ikey(i){return'p'+i[0]+(i[2]?'|'+norm(i[2]):'')}
 function rkey(it){return'p'+it.pid+(it.w?'|'+norm(it.w):'')}
 function hasWish(){return S.items.some(function(i){return i[2]})}
 function counted(){return S.example||S.counted===S.cetliNo}
-// 'ok': látszik a terv · 'press': még nem kérte az összehasonlítást · 'reg': e-mail kell · 'out': elfogyott a keret
-function gate(){return counted()?'ok':'press'}
+// Az eredmény azonnal látszik, nincs külön "összehasonlítás" lépés. (A 'press' állapot már nem használt.)
+function gate(){return'ok'}
 function touch(isNew){if(S.example||isNew){S.cetliNo++;S.done={}}S.example=false;S.k=0}
 
 /* ---------- segédek ---------- */
