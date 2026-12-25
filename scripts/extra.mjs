@@ -1,9 +1,11 @@
 // Bármiár – kiegészítő árforrás azokra a termékkörökre, amelyek nincsenek a GVH Árfigyelőben (sör, csokoládé, üdítő, néhány zöldség és gyümölcs).
 // Szabályok, amelyeket a kód betart:
 //  - naponta legfeljebb egyszer kérdez (az update.mjs a nap második futásakor a reggeli adatot viszi tovább),
-//  - névvel azonosítja magát (User-Agent), kérések között szünetet tart, összesen kb. 80 kérés naponta (egy oldalt egy futásban csak egyszer kér le),
+//  - névvel azonosítja magát (User-Agent), kérések között szünetet tart, kb. 80 kérés az alaptételekre és legfeljebb kb. 100 a bővített körre (egy oldalt egy futásban csak egyszer kér le),
+//  - a bővített kört (extra-more.mjs) kétnaponta, felváltva frissíti, naponta legfeljebb ROTATE termékkört,
 //  - csak a boltok nyilvános, a robots.txt által nem tiltott oldalait olvassa; ha egy bolt elutasít (403/429), aznap nem próbálkozik tovább,
 //  - a forrást az oldal minden érintett helyen megnevezi.
+import { MORE } from './extra-more.mjs';
 const UA = 'barmiar.hu-arfrissito/1.0 (+https://barmiar.hu/; napi egy lekerdezes)';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const GROUP = 'Sör, üdítő, csokoládé';
@@ -31,6 +33,7 @@ EXTRA.push(
   veg(9108, 'Cukkini', 1, 'cukkini', /cukkini/, null, [], ['zoldseg/cukkini-padlizsan-tokfele.c-6357']),
   veg(9109, 'Padlizsán', 1, 'padlizsan', /padlizsan/, null, [], ['zoldseg/cukkini-padlizsan-tokfele.c-6357']),
 );
+EXTRA.push(...MORE);
 const blocked = {}, seenPages = new Map();
 async function get(host, url, json) {
   if (!seenPages.has(url)) seenPages.set(url, fetchPage(host, url, json));
@@ -199,14 +202,21 @@ export async function fetchFlyers() {
   return { items: items.filter(x => { const key = x.s + '|' + x.n + '|' + x.p; if (seen.has(key)) return false; seen.add(key); return true; }), log };
 }
 // Visszaad: { cats: [...], rows: [...] } ugyanabban a formában, ahogy az update.mjs a GVH-adatot tárolja.
-export async function fetchExtra({ ORDER, norm, slugify, today, flyers = [] }) {
+const ROTATE = 35;
+// Mely termékköröket kérdezzük ma: az alapkört mindig, a bővített körből a hiányzókat és a legalább kétnaposakat, a legrégebbivel kezdve.
+export function dueToday(defs, ages, today, all = false) {
+  const age = d => { const x = ages[d.id]; return x ? Math.round((Date.parse(today) - Date.parse(x)) / 864e5) : 99; };
+  const rot = defs.filter(d => d.strict && (all || age(d) >= 2)).sort((a, b) => age(b) - age(a) || a.id - b.id);
+  return defs.filter(d => !d.strict).concat(all ? rot : rot.slice(0, ROTATE));
+}
+export async function fetchExtra({ ORDER, norm, slugify, today, flyers = [], ages = {} }) {
   const cats = [], rows = [], log = [];
-  for (const def of EXTRA) {
+  for (const def of dueToday(EXTRA, ages, today, !!process.env.FORCE_EXTRA)) {
     let prods = [];
     for (const [nm, fn] of [['kifli', kifli], ['auchan', auchan]]) { try { prods = prods.concat(await fn(def)); } catch (e) { log.push(def.n + ': ' + e.message); } }
     // a feltételhez kötött Coop-ár (kártya, kupon, több darab) nem lehet egy termékkör „legjobb ára”: csak az Akciók között látszik
     for (const f of flyers) if (f.u === def.u && f.k > 0 && !(f.s === 'coop' && / – (Coop Klub|\d+ db vásárlása)/.test(f.n)) && def.fk(norm(f.n), f.k)) prods.push({ ch: f.s, n: /\d\s*(ml|l|g|kg)\b/i.test(f.n) ? f.n : f.n + ' ' + String(f.k).replace('.', ',') + ' ' + f.u, k: f.k, p: f.p, w: f.w });
-    if (def.g === VEG) prods = prods.filter(x => def.fk(norm(x.n), x.k)); // a zöldséges oldalakon többféle termék van együtt
+    if (def.g === VEG || def.strict) prods = prods.filter(x => def.fk(norm(x.n), x.k)); // a zöldséges oldalakon többféle termék van együtt
     const seen = new Set(); prods = prods.filter(x => { const key = x.ch + '|' + x.n + '|' + x.k; if (seen.has(key)) return false; seen.add(key); return true; });
     if (!prods.length) continue;
     const us = prods.map(x => x.p / x.k).sort((a, b) => a - b), med = us[Math.floor(us.length / 2)];

@@ -80,3 +80,12 @@ A `signups` és `outbound_clicks` táblák a `barmiar` Supabase-projektben vanna
 - **Nincs félreárazás**: ha a felírt összetett szó más dolog (például mogyoróvaj, édesburgonya), és nincs rá árunk, nem a hasonló termék árát kapja.
 - **Új termékkörök** (`scripts/extra.mjs`, Auchan és Kifli.hu): koktélparadicsom, fürtös paradicsom, lila hagyma, kaliforniai és kápia paprika, csiperkegomba, szőlő, cukkini, padlizsán.
 - Teszt: `scripts/app.test.mjs`.
+
+## Bővített termékkör, ételárak, sajtóanyag (2026-12-25)
+
+- `scripts/extra-more.mjs`: kb. 50 további hétköznapi termékkör (majonéz, ketchup, só, bor, chips, macskaeledel, hipó…) az Auchan és a Kifli.hu oldaláról. Az alapkör naponta frissül, a bővített kör két naponta, futásonként legfeljebb 35 (`ROTATE`, `dueToday`). Mindent egyszerre: `FORCE_EXTRA=1`.
+- `scripts/dishes.mjs`: 12 étel ára 4 főre, a felhasznált mennyiségből (`mennyibe-kerul/`). Ha egy hozzávalónak nincs ára, az étel aznap kimarad.
+- `sajto/`, `adatok/mintakosar.csv`, `adatok/heti-arvaltozas.csv`, `beagyazas/legolcsobb-bolt/` (noindex): idézhető és beágyazható adatok, naponta épülnek.
+- Félrepárosítás ellen: `OTHER` szólista az `index.html`-ben (egybe és két szóba írva is, pl. „vaníliás cukor”). Elütésnél az első betűnek egyeznie kell.
+- „Mindegy, a legjobbat kérem”: a plusz megálló árával (`S.stop`) is számol, ezért forintban drágább lehet a „Több boltba” módnál; ezt az oldal kiírja.
+- Betűtípus és QR-kód saját tárhelyről (`fonts/`, `vendor/`), nem külső szolgáltatótól. `404.html`: kereshető hibaoldal.

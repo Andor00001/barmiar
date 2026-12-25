@@ -3,14 +3,14 @@
 > Magyar bevásárlólista-optimalizáló és élelmiszerár-összehasonlító. A felhasználó felírja, mit venne, a Bármiár megmondja, melyik boltból mit érdemes venni vagy rendelni, és forintra kiszámolja a megtakarítást. Üzemelteti: Országos Rendezvényiroda Zrt.
 
 ## Tények (frissítve: 2026-12-25)
-- 14321 termék napi ára, 177 termékkategóriában, 9 áruházláncnál: Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann, Müller.
+- 14321 termék napi ára, 234 termékkategóriában, 9 áruházláncnál: Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann, Müller.
 - Adatforrás: a Gazdasági Versenyhivatal Árfigyelő adatbázisa (arfigyelo.gvh.hu), amelybe a láncok naponta jelentik áraikat. A sör, az üdítő, a csokoládé és néhány zöldség ára a Kifli.hu és az Auchan nyilvános webáruházából származik, naponta egyszer frissítve.
-- Ma 702 akciós ár szerepel az adatbázisban.
+- Ma 883 akciós ár szerepel az adatbázisban.
+- Mai kiemelt akció: Windel tejpraliné & cukorka Postaláda FD 132 g, Kifli.hu, 1 500 Ft (−70%, eredetileg 4 999 Ft).
 - Mai kiemelt akció: Lindor Tablet 60% 100 g, Kifli.hu, 899 Ft (−62%, eredetileg 2 339 Ft).
 - Mai kiemelt akció: Persil Color mosógél 55 mosás 2,475 l, Tesco, 3 799 Ft (−54%, eredetileg 8 290 Ft).
 - Mai kiemelt akció: Persil Discs Expert Stain Removal mosókapszula 29 mosás, Tesco, 3 799 Ft (−54%, eredetileg 8 290 Ft).
 - Mai kiemelt akció: Persil mosópor 50 mosás 2,75 kg, Tesco, 3 799 Ft (−51%, eredetileg 7 790 Ft).
-- Mai kiemelt akció: Persil Color mosópor 50 mosás 2,75 kg, Tesco, 3 799 Ft (−51%, eredetileg 7 790 Ft).
 
 ## Mit tud
 - Bevásárlócetli: szabad szöveges vagy diktált lista, pipálható, telefonra tehető, megosztható.
@@ -26,7 +26,9 @@
 - [Mai akciók](https://barmiar.hu/akciok/): a nap legnagyobb kedvezményei, boltonként is
 - [Legolcsóbb bolt ma](https://barmiar.hu/legolcsobb-bolt/): napi mintakosár boltonként; ma: Lidl, 16 790 Ft, 30 tétel
 - [Heti árváltozás](https://barmiar.hu/arvaltozas/): mi lett olcsóbb és mi drágult egy hét alatt
-- [Hol olcsóbb?](https://barmiar.hu/hol-olcsobb/): 177 termékkategória ára boltonként
+- [Mennyibe kerül főzni?](https://barmiar.hu/mennyibe-kerul/): ismert ételek hozzávalóinak napi ára 4 főre
+- [Sajtónak](https://barmiar.hu/sajto/): idézhető napi adatok, CSV, beágyazható kártya
+- [Hol olcsóbb?](https://barmiar.hu/hol-olcsobb/): 234 termékkategória ára boltonként
 - [Bevásárlási útmutatók](https://barmiar.hu/utmutatok/): bolti és online kosár, plusz megálló, kiszerelés és árforrások
 - [Oldaltérkép](https://barmiar.hu/sitemap.xml)
 

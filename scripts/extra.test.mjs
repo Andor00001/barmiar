@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EXTRA, flyerAppliesToday } from './extra.mjs';
+import { EXTRA, dueToday, flyerAppliesToday } from './extra.mjs';
 
 test('flyer prices exclude offers that start later', () => {
   assert.equal(flyerAppliesToday('11.23.-től', null, '2026-11-21'), false);
@@ -54,4 +54,10 @@ test('cocktail tomatoes are their own product, not plain tomatoes or tomato spre
   assert.equal(by(9102)('furtos paradicsom ledig'), true);
   assert.equal(by(9102)('lust furtos cherry paradicsom 200g'), false);
   assert.equal(by(9103)('lilahagyma 500 g'), true);
+});
+test('the core range is refreshed daily, the extended range in turns, oldest first', () => {
+  const defs = [{ id: 1 }, { id: 2, strict: true }, { id: 3, strict: true }, { id: 4, strict: true }];
+  const ages = { 2: '2026-12-25', 3: '2026-12-23', 4: '2026-12-20' };
+  assert.deepEqual(dueToday(defs, ages, '2026-12-25').map(d => d.id), [1, 4, 3]);
+  assert.equal(dueToday(defs, ages, '2026-12-25', true).length, 4);
 });

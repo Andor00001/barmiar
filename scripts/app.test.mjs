@@ -42,3 +42,7 @@ test('several items separated by commas or new lines are all added', () => {
 test('the add field has a visible button and handles line-break-only keyboards', () => {
   assert.match(html, /<button class="np-plus" type="submit" id="add-btn">Hozzáad<\/button>/); assert.match(html, /enterkeyhint="done"/); assert.ok(html.includes("t.value.indexOf('\\n')>=0"));
 });
+test('look-alike words stay on the list without a wrong price', () => {
+  for (const w of ['sóska', 'rukkola', 'vaníliás cukor', 'csirke zúza']) { const r = E.parseText(w); assert.equal(r.items.length, 0, w); assert.equal(r.custom[0], w); }
+  assert.deepEqual(Array.from(E.parseText('vaníliás cukor, tej').items, i => i.pid), [1]);
+});

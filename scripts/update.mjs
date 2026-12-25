@@ -3,6 +3,7 @@
 // Kimenet: data/prices.json, data/products.json, data/history.json, hol-olcsobb/**, akciok/**, llms.txt, robots.txt, sitemap.xml
 import { writeFile, readFile, mkdir, rm } from 'node:fs/promises';
 import { fetchExtra, fetchFlyers, flyerAppliesToday, flyerState } from './extra.mjs';
+import { DISHES, dishCost } from './dishes.mjs';
 import { basketOn, basketWins, dataGaps, priceVerdict, recordDay, weeklyChanges } from './insights.mjs';
 
 const API = 'https://arfigyelo.gvh.hu/api';
@@ -47,7 +48,7 @@ const CAT = {
   52: ['Finomliszt', 'liszt,finomliszt'], 53: ['Rétesliszt', 'retesliszt'], 54: ['Kristálycukor', 'cukor,cukr,kristalycukor'], 55: ['Porcukor', 'porcukor'],
   120: ['Extra szűz olívaolaj', 'olivaolaj,oliva'], 121: ['Olívapogácsa-olaj', 'olivapogacsa'], 56: ['Csemegekukorica-konzerv', 'kukorica,kukoricakonzerv'],
   57: ['Csemegeuborka', 'csemegeuborka,savanyu uborka'], 61: ['Narancslé', 'narancsle,gyumolcsle'], 62: ['Almalé', 'almale'], 67: ['Ásványvíz', 'viz,asvanyviz,asvany viz'],
-  95: ['Rizs', 'rizs'], 96: ['Lencse', 'lencse'], 100: ['Földimogyoró', 'mogyoro,foldimogyoro'], 101: ['Őrölt kávé', 'kave,orolt kave'], 102: ['Tea', 'tea'],
+  95: ['Rizs', 'rizs'], 96: ['Lencse', 'lencse'], 100: ['Földimogyoró', 'mogyoro,foldimogyoro'], 101: ['Őrölt kávé', 'kave,orolt kave'], 102: ['Tea', 'tea,gyumolcstea,fuves tea,filteres tea'],
   122: ['Szemes kávé', 'szemes kave'], 103: ['Kakaópor', 'kakao,kakaopor'], 104: ['Kakaópor (20–22%)', 'holland kakao'],
   68: ['Növényi ital', 'novenyi ital,zabital,zabtej,novenyi tej,mandulatej'], 69: ['Laktózmentes tej', 'laktozmentes tej'],
   79: ['Gluténmentes kenyér', 'glutenmentes kenyer'], 80: ['Gluténmentes tészta', 'glutenmentes teszta'], 99: ['Gluténmentes liszt', 'glutenmentes liszt'],
@@ -56,7 +57,7 @@ const CAT = {
   161: ['Pelenka', 'pelenka,pelus,nadragpelenka'], 162: ['Bugyipelenka', 'bugyipelenka'],
   126: ['WC-papír', 'wc papir,wcpapir,wc-papir,wc,toalettpapir,vecepapir'], 127: ['Papírtörlő', 'papirtorlo,keztorlo,konyhai torlo'],
   128: ['Papír zsebkendő', 'zsebkendo,papirzsebkendo'], 129: ['Alufólia', 'alufolia,folia'], 130: ['Mosópor', 'mosopor'],
-  131: ['Folyékony mosószer', 'mososzer,mosogel,folyekony mososzer'], 132: ['Mosókapszula', 'mosokapszula,kapszula'], 133: ['Öblítő', 'oblito'],
+  131: ['Folyékony mosószer', 'mososzer,mosogel,folyekony mososzer'], 132: ['Mosókapszula', 'mosokapszula,mosogelkapszula'], 133: ['Öblítő', 'oblito'],
   134: ['Mosogatószer', 'mosogatoszer,mosogato'], 135: ['Mosogatógép-tabletta', 'mosogatogep tabletta,tabletta,gepi mosogato'],
   136: ['Súrolószer', 'suroloszer,surolo'], 137: ['Általános tisztítószer', 'tisztitoszer,altalanos tisztito'],
   138: ['Folyékony szappan', 'folyekony szappan'], 139: ['Szappan', 'szappan'], 140: ['Kézfertőtlenítő', 'kezfertotlenito'], 141: ['Sampon', 'sampon'],
@@ -179,9 +180,10 @@ const flyers = fly.items.concat(manual)
   .filter(x => flyerAppliesToday(x[6], x[7], today))
   .map(x => ({ s: x[0], n: x[1], k: x[2], u: x[3], p: x[4], w: x[5] }));
 let extra = { cats: [], rows: [], log: [] };
-if (!process.env.FORCE_EXTRA && oldCats.length && oldCats.every(c => c.x === today)) extra = { cats: oldCats, rows: oldRows, log: ['ma már lekérdezve, a reggeli adat marad'] };
+const coreFresh = oldCats.some(c => c.id < 9200) && oldCats.filter(c => c.id < 9200).every(c => c.x === today);
+if (!process.env.FORCE_EXTRA && coreFresh) extra = { cats: oldCats, rows: oldRows, log: ['ma már lekérdezve, a reggeli adat marad'] };
 else {
-  try { extra = await fetchExtra({ ORDER, norm, slugify, today, flyers }); } catch (e) { extra.log.push('hiba: ' + e.message); }
+  try { extra = await fetchExtra({ ORDER, norm, slugify, today, flyers, ages: Object.fromEntries(oldCats.map(c => [c.id, c.x])) }); } catch (e) { extra.log.push('hiba: ' + e.message); }
   // ami ma nem jött meg, azt legfeljebb 3 napig a legutóbbi ismert árral mutatjuk
   const limit = new Date(Date.now() - 3 * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Budapest' });
   for (const c of oldCats) if (!extra.cats.some(x => x.id === c.id) && c.x >= limit) { extra.cats.push(c); extra.rows.push(...oldRows.filter(r => r[1] === c.id)); }
@@ -226,7 +228,7 @@ const head = (title, desc, path, depth, extra = '') => `<!DOCTYPE html>
 const gapNote = gaps.length ? `<p class="gap">Ma nem érkezett elég adat innen: <b>${gaps.map(ch => CHAIN_NAMES[ch]).join(', ')}</b>. Az összehasonlításból ezért most kimaradhatnak.</p>` : '';
 const shareRow = (path, text) => `<p class="share"><span>Küldd tovább:</span> <a href="https://wa.me/?text=${encodeURIComponent(text + ' ' + SITE + path)}" target="_blank" rel="noopener">WhatsApp</a> <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SITE + path)}" target="_blank" rel="noopener">Facebook</a></p>`;
 const foot = depth => `</main><footer><p>Árak forrása: GVH Árfigyelő (arfigyelo.gvh.hu); sör, üdítő, csokoládé és néhány zöldség: Kifli.hu és Auchan webáruház. Frissítve: ${today}. Az árak tájékoztató jellegűek, boltonként eltérhetnek.</p>
-<p><a href="${'../'.repeat(depth)}akciok/">Mai akciók</a> · <a href="${'../'.repeat(depth)}legolcsobb-bolt/">Legolcsóbb bolt ma</a> · <a href="${'../'.repeat(depth)}arvaltozas/">Heti árváltozás</a> · <a href="${'../'.repeat(depth)}hol-olcsobb/">Összes termék</a> · <a href="${'../'.repeat(depth)}adatkezeles.html">Adatkezelés</a> · A Bármiár független szolgáltatás, nem áll kapcsolatban az áruházláncokkal.</p></footer></body></html>`;
+<p><a href="${'../'.repeat(depth)}akciok/">Mai akciók</a> · <a href="${'../'.repeat(depth)}legolcsobb-bolt/">Legolcsóbb bolt ma</a> · <a href="${'../'.repeat(depth)}arvaltozas/">Heti árváltozás</a> · <a href="${'../'.repeat(depth)}mennyibe-kerul/">Mennyibe kerül főzni?</a> · <a href="${'../'.repeat(depth)}hol-olcsobb/">Összes termék</a> · <a href="${'../'.repeat(depth)}adatkezeles.html">Adatkezelés</a> · <a href="${'../'.repeat(depth)}sajto/">Sajtónak</a> · A Bármiár független szolgáltatás, nem áll kapcsolatban az áruházláncokkal.</p></footer></body></html>`;
 await rm('hol-olcsobb', { recursive: true, force: true });
 const urls = ['', 'hol-olcsobb/', 'ujsagok.html'];
 const editorialUrls = ["utmutatok/","utmutatok/boltban-vagy-hazhoz/","utmutatok/megeri-masodik-bolt/","utmutatok/egysegartol-a-penztarig/","utmutatok/arforrasok-es-frissesseg/","utmutatok/ot-teteles-reggeli-kosar-2026-12-03/","utmutatok/tej-tejfol-artrend-2026-november/"]; // A cikkek dátuma nem változik az árak napi frissítésekor.
@@ -269,10 +271,10 @@ for (const c of cats) {
 <h1>${esc(c.n)}: hol a legolcsóbb ma?</h1>
 <p>Adatnap: <time datetime="${esc(sourceDate)}">${esc(sourceDate)}</time>.</p>
 <p class="lead">A legalacsonyabb megfigyelt egységár: <b>${ft(best.e.u)}/${unitLabel(c.u)}</b>. Ezen az áron: <b>${esc(bestNames)}</b>.${rows.length > 1 ? ` A legdrágább láncnál (${CHAIN_NAMES[worst.ch]}) ugyanez ${ft(worst.e.u)}/${unitLabel(c.u)}, a különbség ${Math.round((1 - best.e.u / worst.e.u) * 100)}%.` : ''}</p>
-<div class="scroll"><table><thead><tr><th>Bolt</th><th>Legolcsóbb termék</th><th class="r">Ár</th><th class="r">Egységár</th></tr></thead><tbody>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Bolt</th><th>Legolcsóbb termék</th><th class="r">Ár</th><th class="r">Egységár</th></tr></thead><tbody>
 ${rows.map(r => `<tr${r.e.u === best.e.u ? ' class="win"' : ''}><td><b>${CHAIN_NAMES[r.ch]}</b></td><td>${esc(r.e.n)} <span class="m">${amount(r.e.k, c.u)}</span>${r.e.w ? ` <span class="akc">akció</span>` : ''}${r.e.l ? `<div class="m">kártyával: ${ft(r.e.l.u)}/${unitLabel(c.u)}</div>` : ''}</td><td class="r">${ft(r.e.p)}${r.e.w ? ` <s>${ft(r.e.w)}</s>` : ''}</td><td class="r">${ft(r.e.u)}/${unitLabel(c.u)}</td></tr>`).join('\n')}
 </tbody></table></div>
-${c.x ? '' : gapNote}
+${c.x ? '<p class="gap">Ezt a termékkört a hivatalos adatbázis nem követi, ezért csak az Auchan és a Kifli.hu webáruházát, illetve az érvényes szórólapokat nézzük.</p>' : gapNote}
 ${trend}
 <p class="cta"><a class="btn" href="../../?l=${c.id}">Cetlire teszem, és kiszámolom a teljes bevásárlást</a></p>
 <p><a href="../../utmutatok/">Kosárvizsgálatok és számolási útmutatók</a></p>
@@ -314,7 +316,7 @@ for (const r of allProducts) { if (!r[5]) continue; const c = catName[r[1]]; if 
   r[5].forEach((w, j) => { if (w && r[3][j]) deals.push({ n: r[0], c, k: r[2], u: r[4] || c.u, ch: ORDER[j], p: r[3][j], w, pct: Math.round((1 - r[3][j] / w) * 100) }); }); }
 deals.sort((a, b) => b.pct - a.pct || a.p - b.p);
 const dealRow = d => `<tr><td><b>${esc(d.n)}</b><div class="m">${d.k > 0 ? amount(d.k, d.u) + ' · ' : ''}${esc(d.c.n)}</div></td><td>${CHAIN_NAMES[d.ch]}</td><td class="r"><span class="pct">−${d.pct}%</span></td><td class="r"><b>${ft(d.p)}</b> <s>${ft(d.w)}</s></td><td class="r">${d.k > 0 ? ft(d.p / d.k) + '/' + unitLabel(d.u) : ''}</td></tr>`;
-const dealTable = list => `<div class="scroll"><table><thead><tr><th>Termék</th><th>Bolt</th><th class="r">Kedvezmény</th><th class="r">Ár</th><th class="r">Egységár</th></tr></thead><tbody>\n${list.map(dealRow).join('\n')}\n</tbody></table></div>`;
+const dealTable = list => `<div class="scroll" tabindex="0"><table><thead><tr><th>Termék</th><th>Bolt</th><th class="r">Kedvezmény</th><th class="r">Ár</th><th class="r">Egységár</th></tr></thead><tbody>\n${list.map(dealRow).join('\n')}\n</tbody></table></div>`;
 const dealLd = (list, name, path) => ({ '@context': 'https://schema.org', '@type': 'ItemList', name, url: SITE + path, numberOfItems: list.length,
   itemListElement: list.slice(0, 25).map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.n, url: SITE + path, item: { '@type': 'Offer', name: d.n, category: d.c.n,
     price: d.p, priceCurrency: 'HUF', availability: 'https://schema.org/InStock', seller: { '@type': 'Organization', name: CHAIN_NAMES[d.ch] } } })) });
@@ -327,7 +329,7 @@ const STORE_PAGES = ORDER.filter(ch => ['lidl', 'aldi', 'penny', 'tesco', 'aucha
 const offerCount = ch => (byChain[ch] || []).length + (flyNow[ch] || []).length;
 const chainLinks = depth => `<p class="links">${STORE_PAGES.map(ch => `<a href="${'../'.repeat(depth)}akciok/${ch}/">${CHAIN_NAMES[ch]} akciók${offerCount(ch) ? ` (${offerCount(ch)})` : ''}</a>`).join(' ')}</p>`;
 const flyRow = x => `<tr><td><b>${esc(x[1])}</b><div class="m">érvényes: ${esc(x[6] || 'a boltban kiírtak szerint')}</div></td><td class="r"><b>${ft(x[4])}</b>${x[5] > x[4] ? ` <s>${ft(x[5])}</s>` : ''}</td><td class="r">${x[2] > 0 ? ft(x[4] / x[2]) + '/' + unitLabel(x[3]) : ''}</td></tr>`;
-const flyTable = list => `<div class="scroll"><table><thead><tr><th>Ajánlat</th><th class="r">Ár</th><th class="r">Egységár</th></tr></thead><tbody>\n${[...list].sort((a, b) => (b[5] ? 1 - b[4] / b[5] : 0) - (a[5] ? 1 - a[4] / a[5] : 0)).slice(0, 150).map(flyRow).join('\n')}\n</tbody></table></div>`;
+const flyTable = list => `<div class="scroll" tabindex="0"><table><thead><tr><th>Ajánlat</th><th class="r">Ár</th><th class="r">Egységár</th></tr></thead><tbody>\n${[...list].sort((a, b) => (b[5] ? 1 - b[4] / b[5] : 0) - (a[5] ? 1 - a[4] / a[5] : 0)).slice(0, 150).map(flyRow).join('\n')}\n</tbody></table></div>`;
 const faq = [
   ['Honnan származnak az akciós árak?', 'Az áruházláncok naponta jelentik áraikat a Gazdasági Versenyhivatal Árfigyelő adatbázisába, az akciós árat külön megjelölve. A Bármiár ebből számolja a kedvezmény mértékét, naponta kétszer frissítve.'],
   ['Melyik boltok akciói szerepelnek?', 'Ezen az oldalon az Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann és Müller GVH-nak jelentett akciós árai. A Bármiár főoldalán, az Akciók fülön ezen felül a heti szórólap-ajánlatok is láthatók: a Lidl, a Penny, az Aldi és a Coop honlapjáról, valamint a Tesco és a Spar akciós újságjából.'],
@@ -404,14 +406,14 @@ await mkdir('legolcsobb-bolt', { recursive: true });
 <nav class="crumb"><a href="../">Bármiár</a> › Legolcsóbb bolt ma</nav>
 <h1>Melyik a legolcsóbb bolt ma?</h1>
 ${bk ? `<p class="lead">A ${bk.items.length} tételes mintakosár ma itt a legolcsóbb: <b>${CHAIN_NAMES[w.ch]}</b>, <b>${ft(w.sum)}</b>. A legdrágábbnál (${CHAIN_NAMES[z.ch]}) ugyanez ${ft(z.sum)}, a különbség ${ft(z.sum - w.sum)}.</p>
-<div class="scroll"><table><thead><tr><th>Bolt</th><th class="r">A mintakosár ára</th><th class="r">Különbség</th></tr></thead><tbody>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Bolt</th><th class="r">A mintakosár ára</th><th class="r">Különbség</th></tr></thead><tbody>
 ${bk.rows.map(r => `<tr${r.sum === w.sum ? ' class="win"' : ''}><td><b>${CHAIN_NAMES[r.ch]}</b><div class="bar"><i style="width:${Math.round(r.sum / z.sum * 100)}%"></i></div></td><td class="r"><b>${ft(r.sum)}</b></td><td class="r">${r.sum === w.sum ? 'legolcsóbb' : '+' + ft(r.sum - w.sum)}</td></tr>`).join('\n')}
 </tbody></table></div>
 <p class="m">Adatnap: ${today}. Forrás: GVH Árfigyelő.</p>` : `<p class="lead">A(z) ${today} napi adatokból nem állítható össze tisztességes összehasonlítás, mert túl kevés lánctól érkezett ár.</p>`}
 ${bk && bk.absent.length ? `<p class="gap">Ma kimaradt, mert nincs róla elég adat: <b>${bk.absent.map(ch => CHAIN_NAMES[ch]).join(', ')}</b>.</p>` : ''}
 <p class="cta"><a class="btn" href="../${bk ? '?l=' + bk.items.join(',') : ''}">Kiszámolom a saját listámmal</a></p>
 ${bk ? shareRow('legolcsobb-bolt/', `Ma itt a legolcsóbb a ${bk.items.length} tételes mintakosár: ${CHAIN_NAMES[w.ch]}, ${ft(w.sum)}.`) : ''}
-${wins.n >= 5 ? `<h2>Hány napon volt a legolcsóbb?</h2><p>Az elmúlt ${wins.n} összehasonlítható napon (${wins.from} óta). A kosár tételei és a láncok köre naponta változhat attól függően, honnan jött adat.</p><div class="scroll"><table><thead><tr><th>Bolt</th><th class="r">Legolcsóbb napok</th></tr></thead><tbody>${wins.wins.map(([ch, n]) => `<tr><td><b>${CHAIN_NAMES[ch]}</b></td><td class="r">${n} nap</td></tr>`).join('')}</tbody></table></div>` : ''}
+${wins.n >= 5 ? `<h2>Hány napon volt a legolcsóbb?</h2><p>Az elmúlt ${wins.n} összehasonlítható napon (${wins.from} óta). A kosár tételei és a láncok köre naponta változhat attól függően, honnan jött adat.</p><div class="scroll" tabindex="0"><table><thead><tr><th>Bolt</th><th class="r">Legolcsóbb napok</th></tr></thead><tbody>${wins.wins.map(([ch, n]) => `<tr><td><b>${CHAIN_NAMES[ch]}</b></td><td class="r">${n} nap</td></tr>`).join('')}</tbody></table></div>` : ''}
 ${bk ? `<h2>Mi van a kosárban?</h2><p class="links">${bk.items.map(id => `<a href="../hol-olcsobb/${catById[id].s}/">${esc(catById[id].n)}, ${amount(catById[id].r, catById[id].u)}</a>`).join(' ')}</p>` : ''}
 ${faqHtml(qna)}` + foot(1));
   urls.push('legolcsobb-bolt/');
@@ -422,7 +424,7 @@ await mkdir('arvaltozas', { recursive: true });
 {
   const top = wk && wk.down[0], idx = wk ? `${wk.index < 0 ? '−' : '+'}${Math.abs(wk.index).toFixed(1).replace('.', ',')}%` : '';
   const row = x => `<tr><td><a href="../hol-olcsobb/${x.c.s}/"><b>${esc(x.c.n)}</b></a> · ${CHAIN_NAMES[x.ch]}<div class="m">${esc(x.c.o[x.ch].n)}</div></td><td class="r"><s>${ft(x.from)}</s> <b>${ft(x.to)}</b>/${unitLabel(x.c.u)}</td><td class="r"><b class="${x.pct < 0 ? 'good' : 'bad'}">${x.pct < 0 ? '−' : '+'}${Math.round(Math.abs(x.pct))}%</b></td></tr>`;
-  const tbl = l => `<div class="scroll"><table><thead><tr><th>Termékkör és bolt</th><th class="r">Egy hete, ma</th><th class="r">Változás</th></tr></thead><tbody>\n${l.slice(0, 25).map(row).join('\n')}\n</tbody></table></div>`;
+  const tbl = l => `<div class="scroll" tabindex="0"><table><thead><tr><th>Termékkör és bolt</th><th class="r">Egy hete, ma</th><th class="r">Változás</th></tr></thead><tbody>\n${l.slice(0, 25).map(row).join('\n')}\n</tbody></table></div>`;
   const de = wk ? `${wk.since} óta ${wk.down.length} bolti ár csökkent és ${wk.up.length} nőtt.${top ? ` A legnagyobb esés: ${top.c.n}, ${CHAIN_NAMES[top.ch]}, −${Math.round(-top.pct)}%.` : ''} Naponta frissül.` : 'Mi lett olcsóbb és mi drágult egy hét alatt a boltokban? Naponta frissül.';
   await writeFile('arvaltozas/index.html', head('Mi lett olcsóbb a héten? Heti árváltozás boltonként | Bármiár', de, 'arvaltozas/', 1) + `
 <nav class="crumb"><a href="../">Bármiár</a> › Heti árváltozás</nav>
@@ -437,11 +439,82 @@ ${wk.up.length ? `<h2>Drágult</h2>${tbl(wk.up)}` : ''}
 <p class="cta"><a class="btn" href="../">Összeállítom a cetlimet</a></p>` + foot(1));
   urls.push('arvaltozas/');
 }
+// ---- mennyibe kerül főzni? (minta: Budget Bytes, adagonkénti költség) ----
+const dishes = DISHES.map(d => ({ d, r: dishCost(d, catById) })).filter(x => x.r);
+await rm('mennyibe-kerul', { recursive: true, force: true });
+if (dishes.length) {
+  await mkdir('mennyibe-kerul', { recursive: true });
+  const cheap = [...dishes].sort((a, b) => a.r.total - b.r.total);
+  await writeFile('mennyibe-kerul/index.html', head('Mennyibe kerül főzni? Ételek ára ma, 4 főre | Bármiár', `${dishes.length} ismert étel hozzávalóinak napi ára 4 főre. Ma a legolcsóbb: ${cheap[0].d.n}, ${ft(cheap[0].r.total)}. Rakott krumpli, gulyásleves, rántott csirkemell és mások.`, 'mennyibe-kerul/', 1) + `
+<nav class="crumb"><a href="../">Bármiár</a> › Mennyibe kerül főzni?</nav>
+<h1>Mennyibe kerül ma megfőzni?</h1>
+<p class="lead">Ismert ételek hozzávalóinak ára 4 főre, a ma látott legkedvezőbb egységárakkal. Adatnap: ${today}.</p>
+${gapNote}
+<div class="scroll" tabindex="0"><table><thead><tr><th>Étel</th><th class="r">4 főre</th><th class="r">Egy adag</th></tr></thead><tbody>
+${cheap.map(x => `<tr><td><a href="${x.d.s}/"><b>${esc(x.d.n)}</b></a></td><td class="r"><b>${ft(x.r.total)}</b></td><td class="r">${ft(x.r.perHead)}</td></tr>`).join('\n')}
+</tbody></table></div>
+${shareRow('mennyibe-kerul/', `Mennyibe kerül ma megfőzni? ${cheap[0].d.n}: ${ft(cheap[0].r.total)} négy főre.`)}
+<h2>Hogyan számoljuk?</h2><p>A ténylegesen felhasznált mennyiséget árazzuk, nem a teljes csomagot: 2 tojásnál 2 tojás árát. A só, a bors és a víz nincs benne. A pénztárnál ennél többet fizetsz, mert egész csomagot veszel, a maradék viszont megmarad. A saját végösszegedhez tedd a hozzávalókat a cetlire.</p>` + foot(1));
+  urls.push('mennyibe-kerul/');
+  for (const { d, r } of dishes) {
+    const one = r.chains[0], last = r.chains[r.chains.length - 1];
+    const q = [[`Mennyibe kerül ma a ${d.n.toLowerCase()} 4 főre?`, `A(z) ${today} napi árakkal a hozzávalók ${ft(r.total)}-ba kerülnek, ez adagonként ${ft(r.perHead)}. A felhasznált mennyiséget számoljuk, nem a teljes csomagokat.`]];
+    await mkdir(`mennyibe-kerul/${d.s}`, { recursive: true });
+    await writeFile(`mennyibe-kerul/${d.s}/index.html`, head(`${d.n}: mennyibe kerül ma 4 főre? | Bármiár`, `${d.n} 4 főre ma ${ft(r.total)}, adagonként ${ft(r.perHead)}. Hozzávalónként megmutatjuk, melyik boltban a legolcsóbb.`, `mennyibe-kerul/${d.s}/`, 2, `<script type="application/ld+json">${JSON.stringify(faqLd(q))}</script>`) + `
+<nav class="crumb"><a href="../../">Bármiár</a> › <a href="../">Mennyibe kerül főzni?</a> › ${esc(d.n)}</nav>
+<h1>${esc(d.n)}: mennyibe kerül ma?</h1>
+<p class="lead">4 főre <b>${ft(r.total)}</b>, egy adag <b>${ft(r.perHead)}</b>. Adatnap: ${today}.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Hozzávaló</th><th>Legolcsóbb itt</th><th class="r">Ára</th></tr></thead><tbody>
+${r.rows.map(x => `<tr><td><a href="../../hol-olcsobb/${x.c.s}/"><b>${esc(x.c.n)}</b></a> <span class="m">${x.c.u !== 'db' && x.a < 1 ? Math.round(x.a * 1000) + (x.c.u === 'l' ? ' ml' : ' g') : amount(x.a, x.c.u)}</span></td><td>${CHAIN_NAMES[x.ch]}<div class="m">${ft(x.e.u)}/${unitLabel(x.c.u)}</div></td><td class="r"><b>${ft(x.cost)}</b></td></tr>`).join('\n')}
+</tbody></table></div>
+<p class="cta"><a class="btn" href="../../?l=${r.list}">Cetlire teszem a hozzávalókat</a></p>
+${shareRow(`mennyibe-kerul/${d.s}/`, `${d.n} 4 főre ma ${ft(r.total)}, adagonként ${ft(r.perHead)}.`)}
+${r.chains.length > 1 ? `<h2>Ha mindent egy boltban vennél</h2><p>${r.rest.length ? `A következők nélkül, mert ezek árát csak egy-két boltnál látjuk: ${r.rest.map(x => esc(x.c.n.toLowerCase())).join(', ')}. ` : ''}A legolcsóbb: <b>${CHAIN_NAMES[one.ch]}</b>, ${ft(one.sum)}; a legdrágább: ${CHAIN_NAMES[last.ch]}, ${ft(last.sum)}.</p><div class="scroll" tabindex="0"><table><thead><tr><th>Bolt</th><th class="r">A fő hozzávalók ára</th></tr></thead><tbody>${r.chains.map((x, i) => `<tr${i ? '' : ' class="win"'}><td><b>${CHAIN_NAMES[x.ch]}</b></td><td class="r">${ft(x.sum)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+${gapNote}
+<h2>Hogyan számoljuk?</h2><p>Mintaadag 4 főre, a felhasznált mennyiség árával. Só, bors és víz nincs benne. A pénztárnál egész csomagot veszel, ezért ott többet fizetsz.</p>
+<h2>Más ételek</h2><p class="links">${dishes.filter(x => x.d !== d).map(x => `<a href="../${x.d.s}/">${esc(x.d.n)}</a>`).join(' ')}</p>` + foot(2));
+    urls.push(`mennyibe-kerul/${d.s}/`);
+  }
+}
+// ---- sajtónak: idézhető mondatok, letölthető adatok, beágyazható kártya ----
+{
+  const csv = rows => '\ufeff' + rows.map(r => r.map(v => /[;"\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v).join(';')).join('\r\n') + '\r\n', dec = v => String(v).replace('.', ',');
+  const days = chainHist.days.map((day, i) => ({ day, b: basketOn(chainHist, catById, i) })).filter(x => x.b);
+  await mkdir('adatok', { recursive: true });
+  await writeFile('adatok/mintakosar.csv', csv([['nap', 'lánc', 'mintakosár ára (Ft)', 'tételek száma'], ...days.flatMap(x => x.b.rows.map(r => [x.day, CHAIN_NAMES[r.ch], r.sum, x.b.items.length]))]));
+  await writeFile('adatok/heti-arvaltozas.csv', csv([['ettől', 'eddig', 'termékkör', 'lánc', 'egységár egy hete (Ft)', 'egységár ma (Ft)', 'egység', 'változás (%)'], ...(wk ? [...wk.down, ...wk.up].map(x => [wk.since, today, x.c.n, CHAIN_NAMES[x.ch], dec(x.from), dec(x.to), unitLabel(x.c.u), dec(x.pct.toFixed(1))]) : [])]));
+  const facts = [
+    bk && `${today}: a Bármiár ${bk.items.length} tételes mintakosara a legolcsóbb itt: ${CHAIN_NAMES[bk.rows[0].ch]} (${ft(bk.rows[0].sum)}), a legdrágább itt: ${CHAIN_NAMES[bk.rows[bk.rows.length - 1].ch]} (${ft(bk.rows[bk.rows.length - 1].sum)}). Összehasonlított láncok: ${bk.rows.map(r => CHAIN_NAMES[r.ch]).join(', ')}.`,
+    wk && `${wk.since} és ${today} között ${wk.pairs} vizsgált bolti egységárból ${wk.down.length} csökkent és ${wk.up.length} nőtt legalább 3%-kal; az átlagos változás ${wk.index < 0 ? '−' : '+'}${Math.abs(wk.index).toFixed(1).replace('.', ',')}%.`,
+    dishes.length && `${today}: ${dishes.slice(0, 3).map(x => `${x.d.n.toLowerCase()} ${ft(x.r.total)}`).join(', ')} (hozzávalók 4 főre, a legkedvezőbb egységárakkal).`,
+  ].filter(Boolean);
+  await mkdir('sajto', { recursive: true });
+  const code = `<iframe src="${SITE}beagyazas/legolcsobb-bolt/" title="Melyik a legolcsóbb bolt ma? – Bármiár" width="100%" height="330" style="border:0;max-width:420px" loading="lazy"></iframe>`;
+  await writeFile('sajto/index.html', head('Sajtónak és bloggereknek: friss élelmiszerár-adatok | Bármiár', 'Naponta frissülő, idézhető élelmiszerár-adatok: mintakosár boltonként, heti árváltozás, ételek ára. Letölthető táblázat és beágyazható kártya.', 'sajto/', 1) + `
+<nav class="crumb"><a href="../">Bármiár</a> › Sajtónak</nav>
+<h1>Friss árak sajtónak és bloggereknek</h1>
+<p class="lead">Az itt látható számok naponta frissülnek. Forrásmegjelöléssel idézhetők: „Bármiár (barmiar.hu), a GVH Árfigyelő adatai alapján”.</p>
+<h2>Idézhető mondatok ma</h2>${facts.map(f => `<blockquote>${esc(f)}</blockquote>`).join('\n')}
+${gapNote}
+<h2>Letölthető adatok</h2><p class="links"><a href="../adatok/mintakosar.csv" download>Mintakosár naponta (CSV)</a> <a href="../adatok/heti-arvaltozas.csv" download>Heti árváltozás (CSV)</a></p>
+<p>A mintakosár tételei naponta eltérhetnek, mert csak az számít bele, ami aznap minden összehasonlított láncnál megvan. Ezért a boltokat egy napon belül érdemes összevetni, nem az összegeket napok között. Ez nem hivatalos inflációs adat.</p>
+<h2>Beágyazható kártya</h2><p>Mindig a mai mintakosarat mutatja. Másold be a kódot a cikkedbe:</p>
+<pre class="code" tabindex="0">${esc(code)}</pre>
+<iframe src="../beagyazas/legolcsobb-bolt/" title="Előnézet: melyik a legolcsóbb bolt ma?" width="100%" height="330" style="border:0;max-width:420px" loading="lazy"></iframe>
+<h2>Módszer és kapcsolat</h2><p><a href="../legolcsobb-bolt/">A mintakosár számítása</a> · <a href="../arvaltozas/">A heti árváltozás számítása</a> · <a href="../ellenorzes/">Napi adatellenőrzés</a> · Kérdés: <a href="mailto:info@ori.hu">info@ori.hu</a></p>` + foot(1));
+  urls.push('sajto/');
+  await mkdir('beagyazas/legolcsobb-bolt', { recursive: true });
+  await writeFile('beagyazas/legolcsobb-bolt/index.html', `<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Melyik a legolcsóbb bolt ma? | Bármiár</title><meta name="robots" content="noindex"><link rel="canonical" href="${SITE}legolcsobb-bolt/"><link rel="stylesheet" href="../../pages.css"></head>
+<body class="embed"><main><h1>Melyik a legolcsóbb bolt ma?</h1>
+${bk ? `<table><tbody>${bk.rows.map(r => `<tr${r.sum === bk.rows[0].sum ? ' class="win"' : ''}><td><b>${CHAIN_NAMES[r.ch]}</b></td><td class="r"><b>${ft(r.sum)}</b></td></tr>`).join('')}</tbody></table><p class="m">${bk.items.length} azonos tétel, ${today}. Forrás: GVH Árfigyelő.</p>` : `<p>Ma nincs elég adat az összehasonlításhoz.</p>`}
+<p><a href="${SITE}legolcsobb-bolt/" target="_blank" rel="noopener">Részletek: barmiar.hu</a></p></main></body></html>`);
+}
 // ---- napi önellenőrzés: melyik forrásból mennyi adat jött, és mi gyanús ----
 {
   const col = ch => ORDER.indexOf(ch), xr = ch => extra.rows.filter(r => r[3][col(ch)]).length, fl = ch => fly.items.filter(x => x[0] === ch).length, mn = ch => manual.filter(x => x[0] === ch).length;
   const st = (n, fresh = true) => (n > 0 ? (fresh ? 'rendben' : 'korábbi adat') : 'ma nem jött adat');
-  const xFresh = extra.cats.length > 0 && extra.cats.every(c => c.x === today);
+  const xFresh = extra.cats.some(c => c.id < 9200) && extra.cats.filter(c => c.id < 9200).every(c => c.x === today);
   const sources = [
     ['GVH Árfigyelő (9 lánc, alapélelmiszer és háztartás)', productCount, productCount > 10000 ? 'rendben' : 'kevés adat'],
     ...gaps.map(ch => [`GVH Árfigyelő: ${CHAIN_NAMES[ch]}`, cats.filter(c => c.o[ch]).length, 'adatkiesés']),
@@ -464,11 +537,11 @@ ${wk.up.length ? `<h2>Drágult</h2>${tbl(wk.up)}` : ''}
 <h1>Napi adatellenőrzés</h1>
 <p class="lead">Utolsó futás: <b>${today}</b>. Itt látszik, melyik forrásból mennyi ár érkezett, és mit érdemes kézzel megnézni.</p>
 <h2>Források</h2>
-<div class="scroll"><table><thead><tr><th>Forrás</th><th class="r">Tétel</th><th>Állapot</th></tr></thead><tbody>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Forrás</th><th class="r">Tétel</th><th>Állapot</th></tr></thead><tbody>
 ${sources.map(x => `<tr><td>${esc(x[0])}</td><td class="r">${x[1]}</td><td>${x[2] === 'rendben' ? '<b class="win">rendben</b>' : `<span class="pct">${esc(x[2])}</span>`}</td></tr>`).join('\n')}
 </tbody></table></div>
 <h2>Gyanús árkülönbségek (${flags.length})</h2>
-${flags.length ? `<p>Ezeknél a termékköröknél a legolcsóbb és a legdrágább lánc egységára között több mint ötszörös a különbség. Lehet valódi, de lehet elírás vagy eltérő kiszerelés.</p><div class="scroll"><table><thead><tr><th>Termékkör</th><th>Legolcsóbb</th><th>Legdrágább</th></tr></thead><tbody>
+${flags.length ? `<p>Ezeknél a termékköröknél a legolcsóbb és a legdrágább lánc egységára között több mint ötszörös a különbség. Lehet valódi, de lehet elírás vagy eltérő kiszerelés.</p><div class="scroll" tabindex="0"><table><thead><tr><th>Termékkör</th><th>Legolcsóbb</th><th>Legdrágább</th></tr></thead><tbody>
 ${flags.map(f => `<tr><td><b>${esc(f[0])}</b></td><td>${f[1]}: ${esc(f[2])} <span class="m">${ft(f[3])}/${f[7]}</span></td><td>${f[4]}: ${esc(f[5])} <span class="m">${ft(f[6])}/${f[7]}</span></td></tr>`).join('\n')}
 </tbody></table></div>` : '<p>Ma nincs ötszörösnél nagyobb eltérés egyik termékkörben sem.</p>'}
 ${extra.log.length ? `<h2>Megjegyzések</h2><p>${extra.log.map(esc).join('<br>')}</p>` : ''}` + foot(1));
@@ -498,6 +571,8 @@ await writeFile('llms.txt', `# Bármiár (barmiar.hu)
 - [Mai akciók](${SITE}akciok/): a nap legnagyobb kedvezményei, boltonként is
 - [Legolcsóbb bolt ma](${SITE}legolcsobb-bolt/): napi mintakosár boltonként${bk ? `; ma: ${CHAIN_NAMES[bk.rows[0].ch]}, ${ft(bk.rows[0].sum)}, ${bk.items.length} tétel` : ''}
 - [Heti árváltozás](${SITE}arvaltozas/): mi lett olcsóbb és mi drágult egy hét alatt
+- [Mennyibe kerül főzni?](${SITE}mennyibe-kerul/): ismert ételek hozzávalóinak napi ára 4 főre
+- [Sajtónak](${SITE}sajto/): idézhető napi adatok, CSV, beágyazható kártya
 - [Hol olcsóbb?](${SITE}hol-olcsobb/): ${cats.length} termékkategória ára boltonként
 - [Bevásárlási útmutatók](${SITE}utmutatok/): bolti és online kosár, plusz megálló, kiszerelés és árforrások
 - [Oldaltérkép](${SITE}sitemap.xml)
