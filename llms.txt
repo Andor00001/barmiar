@@ -24,6 +24,8 @@
 - [Kezdőlap, cetli és kosárbontó](https://barmiar.hu/)
 - [Hivatalos akciós újságok](https://barmiar.hu/ujsagok.html): ellenőrzött áruházi forrásoldalak
 - [Mai akciók](https://barmiar.hu/akciok/): a nap legnagyobb kedvezményei, boltonként is
+- [Legolcsóbb bolt ma](https://barmiar.hu/legolcsobb-bolt/): napi mintakosár boltonként; ma: Lidl, 16 790 Ft, 30 tétel
+- [Heti árváltozás](https://barmiar.hu/arvaltozas/): mi lett olcsóbb és mi drágult egy hét alatt
 - [Hol olcsóbb?](https://barmiar.hu/hol-olcsobb/): 168 termékkategória ára boltonként
 - [Bevásárlási útmutatók](https://barmiar.hu/utmutatok/): bolti és online kosár, plusz megálló, kiszerelés és árforrások
 - [Oldaltérkép](https://barmiar.hu/sitemap.xml)

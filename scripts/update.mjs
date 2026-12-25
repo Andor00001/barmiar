@@ -2,7 +2,8 @@
 // Futtatás: node scripts/update.mjs   (Node 20+, külső csomag nélkül)
 // Kimenet: data/prices.json, data/products.json, data/history.json, hol-olcsobb/**, akciok/**, llms.txt, robots.txt, sitemap.xml
 import { writeFile, readFile, mkdir, rm } from 'node:fs/promises';
-import { fetchExtra, fetchFlyers, flyerAppliesToday } from './extra.mjs';
+import { fetchExtra, fetchFlyers, flyerAppliesToday, flyerState } from './extra.mjs';
+import { basketOn, basketWins, dataGaps, priceVerdict, recordDay, weeklyChanges } from './insights.mjs';
 
 const API = 'https://arfigyelo.gvh.hu/api';
 const SITE = (process.env.SITE_URL || 'https://barmiar.hu/').replace(/\/?$/, '/');
@@ -188,7 +189,14 @@ else {
 for (const c of extra.cats) { while (slugs.has(c.s)) c.s += '-' + c.id; slugs.add(c.s); cats.push(c); }
 allProducts.push(...extra.rows);
 console.log(`Kiegészítő forrás: ${extra.cats.length} kategória, ${extra.rows.length} termék. ${extra.log.join(' | ')}`);
-await writeFile('data/prices.json', JSON.stringify({ updated: today, source: 'GVH Árfigyelő (arfigyelo.gvh.hu); sör, üdítő, csokoládé: Kifli.hu és Auchan webáruház; heti akciók: Lidl, Penny, Aldi, Coop honlapja', products: productCount + extra.rows.length, chains: CHAIN_NAMES, cats }));
+// láncok napi ártörténete: ebből látszik, ha egy lánc aznap nem adott adatot, és ebből készül a heti árváltozás meg a mintakosár
+let chainHist = null;
+try { chainHist = JSON.parse(await readFile('data/chain-history.json', 'utf8')); } catch { /* első futás */ }
+chainHist = recordDay(chainHist, cats, today);
+await writeFile('data/chain-history.json', JSON.stringify(chainHist));
+const gaps = dataGaps(chainHist, Object.values(CHAINS));
+if (gaps.length) console.log('Adatkiesés a GVH-forrásban: ' + gaps.join(', '));
+await writeFile('data/prices.json', JSON.stringify({ updated: today, gaps, source: 'GVH Árfigyelő (arfigyelo.gvh.hu); sör, üdítő, csokoládé: Kifli.hu és Auchan webáruház; heti akciók: Lidl, Penny, Aldi, Coop honlapja, Tesco és Spar akciós újság', products: productCount + extra.rows.length, chains: CHAIN_NAMES, cats }));
 if (allProducts.length > 5000) await writeFile('data/products.json', JSON.stringify({ updated: today, chains: ORDER, p: allProducts }));
 
 // napi legjobb egységár kategóriánként – ebből épül az ártrend
@@ -214,9 +222,11 @@ const head = (title, desc, path, depth, extra = '') => `<!DOCTYPE html>
 <link rel="canonical" href="${SITE}${path}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:type" content="website"><meta property="og:url" content="${SITE}${path}"><meta property="og:locale" content="hu_HU"><meta property="og:image" content="${SITE}img/og.jpg">
 <link rel="icon" href="${'../'.repeat(depth)}icon.svg" type="image/svg+xml"><link rel="stylesheet" href="${'../'.repeat(depth)}pages.css">${extra}<script defer src="/portfolio-analytics.js"></script></head><body>
-<header class="top"><a class="logo" href="${'../'.repeat(depth)}">bármiár<i></i></a><a class="btn" href="${'../'.repeat(depth)}">Kosárbontó megnyitása</a></header><main>`;
+<header class="top"><a class="logo" href="${'../'.repeat(depth)}" aria-label="Bármiár, kezdőlap"><img src="${'../'.repeat(depth)}brand/barmiar-logo.svg" alt="barmiar.hu – Legjobb árak bármiár-on" width="220" height="60"></a><a class="btn" href="${'../'.repeat(depth)}">Cetli megnyitása</a></header><main>`;
+const gapNote = gaps.length ? `<p class="gap">Ma nem érkezett elég adat innen: <b>${gaps.map(ch => CHAIN_NAMES[ch]).join(', ')}</b>. Az összehasonlításból ezért most kimaradhatnak.</p>` : '';
+const shareRow = (path, text) => `<p class="share"><span>Küldd tovább:</span> <a href="https://wa.me/?text=${encodeURIComponent(text + ' ' + SITE + path)}" target="_blank" rel="noopener">WhatsApp</a> <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SITE + path)}" target="_blank" rel="noopener">Facebook</a></p>`;
 const foot = depth => `</main><footer><p>Árak forrása: GVH Árfigyelő (arfigyelo.gvh.hu); sör, üdítő, csokoládé: Kifli.hu és Auchan webáruház. Frissítve: ${today}. Az árak tájékoztató jellegűek, boltonként eltérhetnek.</p>
-<p><a href="${'../'.repeat(depth)}akciok/">Mai akciók</a> · <a href="${'../'.repeat(depth)}hol-olcsobb/">Összes termék</a> · <a href="${'../'.repeat(depth)}adatkezeles.html">Adatkezelés</a> · A Bármiár független szolgáltatás, nem áll kapcsolatban az áruházláncokkal.</p></footer></body></html>`;
+<p><a href="${'../'.repeat(depth)}akciok/">Mai akciók</a> · <a href="${'../'.repeat(depth)}legolcsobb-bolt/">Legolcsóbb bolt ma</a> · <a href="${'../'.repeat(depth)}arvaltozas/">Heti árváltozás</a> · <a href="${'../'.repeat(depth)}hol-olcsobb/">Összes termék</a> · <a href="${'../'.repeat(depth)}adatkezeles.html">Adatkezelés</a> · A Bármiár független szolgáltatás, nem áll kapcsolatban az áruházláncokkal.</p></footer></body></html>`;
 await rm('hol-olcsobb', { recursive: true, force: true });
 const urls = ['', 'hol-olcsobb/', 'ujsagok.html'];
 const editorialUrls = ["utmutatok/","utmutatok/boltban-vagy-hazhoz/","utmutatok/megeri-masodik-bolt/","utmutatok/egysegartol-a-penztarig/","utmutatok/arforrasok-es-frissesseg/","utmutatok/ot-teteles-reggeli-kosar-2026-12-03/","utmutatok/tej-tejfol-artrend-2026-november/"]; // A cikkek dátuma nem változik az árak napi frissítésekor.
@@ -235,13 +245,14 @@ for (const c of cats) {
     { '@type': 'ListItem', position: 3, name: c.n, item: `${SITE}hol-olcsobb/${c.s}/` }] };
   const related = cats.filter(x => x.g === c.g && x.id !== c.id).slice(0, 12);
   // ártrend: a legjobb egységár alakulása (3 naptól kis grafikonnal)
-  const hs = (hist.min[c.id] || []).filter(v => v != null), hl = hs[hs.length - 1], hp = hs[hs.length - 2];
+  const hs = (hist.min[c.id] || []).filter(v => v != null);
   let trend = '';
-  if (hs.length >= 2 && hp > 0) {
-    const ch = hl / hp - 1;
-    trend = `<p class="lead">Ártrend: a legjobb egységár az előző naphoz képest ${Math.abs(ch) < 0.005 ? 'nem változott' : (ch < 0 ? '<b>csökkent</b> ' : '<b>nőtt</b> ') + Math.abs(Math.round(ch * 100)) + '%-kal'}${hs.length >= 3 ? `, ${hs.length} napja követjük` : ''}.</p>`;
-    if (hs.length >= 3) { const lo = Math.min(...hs), hi = Math.max(...hs), sp = hi - lo || 1; const pts = hs.slice(-60).map((v, i, a) => `${(i / (a.length - 1) * 296 + 2).toFixed(1)},${(52 - (v - lo) / sp * 44).toFixed(1)}`).join(' ');
-      trend += `<svg viewBox="0 0 300 58" width="300" height="58" role="img" aria-label="A legjobb egységár alakulása, legalacsonyabb ${ft(lo)}, legmagasabb ${ft(hi)}" style="max-width:100%;display:block;margin:6px 0 14px"><polyline points="${pts}" fill="none" stroke="#0a66c2" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`; }
+  if (hs.length >= 3) {
+    const lo = Math.min(...hs), hi = Math.max(...hs), sp = hi - lo || 1, v = priceVerdict(hs), per = `Ft/${unitLabel(c.u)}`;
+    const say = !v ? `${hs.length} napja követjük az árát.`
+      : { allando: `Az ára ${v.days} napja alig változik.`, legjobb: `<b class="good">Most van a legjobb áron</b> az elmúlt ${v.days} napban.`, jo: `<b class="good">Most jó áron van:</b> olcsóbb a szokásosnál.`, atlagos: `Most a szokásos ára körül van, ${v.over}%-kal az elmúlt ${v.days} nap legjobb ára felett.`, draga: `<b class="bad">Most drágább a szokásosnál</b>, ${v.over}%-kal az elmúlt ${v.days} nap legjobb ára felett. Ha ráér, érdemes várni vele.` }[v.kind];
+    const pts = hs.slice(-60).map((x, i, a) => `${(i / (a.length - 1) * 596 + 2).toFixed(1)},${(82 - (x - lo) / sp * 72).toFixed(1)}`).join(' ');
+    trend = `<section class="trend"><h2>Ártrend</h2><p>${say}</p><svg viewBox="0 0 600 92" role="img" aria-label="A legjobb egységár alakulása ${hs.length} napon át, legalacsonyabb ${ft(lo)}, legmagasabb ${ft(hi)}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><p class="m">Legalacsonyabb: ${ft(lo).replace(' Ft', '')} ${per} · legmagasabb: ${ft(hi).replace(' Ft', '')} ${per} · ma: ${ft(hs[hs.length - 1]).replace(' Ft', '')} ${per}. A boltok legjobb egységárát mutatja.${gaps.length ? ' Ma néhány lánc adata hiányzik, ez a mai értéket is befolyásolhatja.' : ''}</p></section>`;
   }
   // Ez kategória többféle termékkel, nem egyetlen termék ajánlati oldala.
   const qna = [
@@ -261,11 +272,13 @@ for (const c of cats) {
 <div class="scroll"><table><thead><tr><th>Bolt</th><th>Legolcsóbb termék</th><th class="r">Ár</th><th class="r">Egységár</th></tr></thead><tbody>
 ${rows.map(r => `<tr${r.e.u === best.e.u ? ' class="win"' : ''}><td><b>${CHAIN_NAMES[r.ch]}</b></td><td>${esc(r.e.n)} <span class="m">${amount(r.e.k, c.u)}</span>${r.e.w ? ` <span class="akc">akció</span>` : ''}${r.e.l ? `<div class="m">kártyával: ${ft(r.e.l.u)}/${unitLabel(c.u)}</div>` : ''}</td><td class="r">${ft(r.e.p)}${r.e.w ? ` <s>${ft(r.e.w)}</s>` : ''}</td><td class="r">${ft(r.e.u)}/${unitLabel(c.u)}</td></tr>`).join('\n')}
 </tbody></table></div>
+${c.x ? '' : gapNote}
+${trend}
 <p class="cta"><a class="btn" href="../../?l=${c.id}">Cetlire teszem, és kiszámolom a teljes bevásárlást</a></p>
 <p><a href="../../utmutatok/">Kosárvizsgálatok és számolási útmutatók</a></p>
+${shareRow(`hol-olcsobb/${c.s}/`, `${c.n}: ma ${ft(best.e.u)}/${unitLabel(c.u)} a legjobb ár (${bestNames}).`)}
 <h2>Miért érdemes a teljes listát nézni?</h2>
 <p>Egy termék ritkán dönti el, hova érdemes menni. A Bármiár a teljes bevásárlólistádat nézi egyszerre: megmondja, melyik boltból mit vegyél vagy rendelj, és forintra kiszámolja, mennyit spórolsz vele. ${c.x ? `Ennek a termékkörnek az árai a Kifli.hu és az Auchan saját webáruházából származnak (frissítve: ${c.x}); az Auchannál a kategória kiemelt termékeit nézzük.` : `A hivatalos adatbázis kategóriánként a láncok legolcsóbb, jellemző kiszerelésű termékét mutatja (${c.f}).`}</p>
-${trend}
 ${faqHtml(qna)}
 ${related.length ? `<h2>Hasonló termékek</h2><p class="links">${related.map(x => `<a href="../${x.s}/">${esc(x.n)}</a>`).join(' ')}</p>` : ''}` + foot(2);
   await mkdir(`hol-olcsobb/${c.s}`, { recursive: true });
@@ -288,6 +301,8 @@ const hubLd = { '@context': 'https://schema.org', '@graph': [
 ] };
 await writeFile('hol-olcsobb/index.html', head(hubTitle, hubDesc, 'hol-olcsobb/', 1, `<script type="application/ld+json">${JSON.stringify(hubLd)}</script>`) + `
 <h1>Hol olcsóbb? Napi árak boltonként</h1><p class="lead">${cats.length} termékkategória, ${productCount.toLocaleString('hu-HU')} termék ára 9 áruházláncnál. Frissítve: ${today}.</p>
+${gapNote}
+<p class="links"><a href="../legolcsobb-bolt/">Melyik bolt a legolcsóbb ma?</a> <a href="../arvaltozas/">Mi lett olcsóbb a héten?</a></p>
 ${hubPopular.length ? `<h2>Gyakran keresett árak</h2><p class="links">${hubPopular.map(c => `<a href="${c.s}/">${esc(c.n)} ára</a>`).join(' ')}</p>` : ''}
 ${groups.map(g => `<h2>${esc(g)}</h2><p class="links">${cats.filter(c => c.g === g).map(c => `<a href="${c.s}/">${esc(c.n)}</a>`).join(' ')}</p>`).join('\n')}
 ${faqHtml(hubQna)}` + foot(1));
@@ -304,11 +319,19 @@ const dealLd = (list, name, path) => ({ '@context': 'https://schema.org', '@type
   itemListElement: list.slice(0, 25).map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.n, url: SITE + path, item: { '@type': 'Offer', name: d.n, category: d.c.n,
     price: d.p, priceCurrency: 'HUF', availability: 'https://schema.org/InStock', seller: { '@type': 'Organization', name: CHAIN_NAMES[d.ch] } } })) });
 const byChain = {}; for (const d of deals) (byChain[d.ch] || (byChain[d.ch] = [])).push(d);
-const chainLinks = depth => `<p class="links">${ORDER.filter(ch => byChain[ch]).map(ch => `<a href="${'../'.repeat(depth)}akciok/${ch}/">${CHAIN_NAMES[ch]} akciók (${byChain[ch].length})</a>`).join(' ')}</p>`;
+// szórólap-ajánlatok boltonként: ma érvényes és hamarosan induló
+const flyNow = {}, flySoon = {};
+for (const x of fly.items.concat(manual)) { const st = flyerState(x[6], x[7], today); if (st === 'lejart' || !CHAIN_NAMES[x[0]]) continue; const to = st === 'most' ? flyNow : flySoon; (to[x[0]] || (to[x[0]] = [])).push(x); }
+// Ezek az oldalak akkor is megmaradnak (ugyanazon a címen), ha aznap nincs jelentett akció.
+const STORE_PAGES = ORDER.filter(ch => ['lidl', 'aldi', 'penny', 'tesco', 'auchan', 'spar', 'rossmann', 'kifli', 'coop'].includes(ch) || byChain[ch]);
+const offerCount = ch => (byChain[ch] || []).length + (flyNow[ch] || []).length;
+const chainLinks = depth => `<p class="links">${STORE_PAGES.map(ch => `<a href="${'../'.repeat(depth)}akciok/${ch}/">${CHAIN_NAMES[ch]} akciók${offerCount(ch) ? ` (${offerCount(ch)})` : ''}</a>`).join(' ')}</p>`;
+const flyRow = x => `<tr><td><b>${esc(x[1])}</b><div class="m">érvényes: ${esc(x[6] || 'a boltban kiírtak szerint')}</div></td><td class="r"><b>${ft(x[4])}</b>${x[5] > x[4] ? ` <s>${ft(x[5])}</s>` : ''}</td><td class="r">${x[2] > 0 ? ft(x[4] / x[2]) + '/' + unitLabel(x[3]) : ''}</td></tr>`;
+const flyTable = list => `<div class="scroll"><table><thead><tr><th>Ajánlat</th><th class="r">Ár</th><th class="r">Egységár</th></tr></thead><tbody>\n${[...list].sort((a, b) => (b[5] ? 1 - b[4] / b[5] : 0) - (a[5] ? 1 - a[4] / a[5] : 0)).slice(0, 150).map(flyRow).join('\n')}\n</tbody></table></div>`;
 const faq = [
   ['Honnan származnak az akciós árak?', 'Az áruházláncok naponta jelentik áraikat a Gazdasági Versenyhivatal Árfigyelő adatbázisába, az akciós árat külön megjelölve. A Bármiár ebből számolja a kedvezmény mértékét, naponta kétszer frissítve.'],
-  ['Melyik boltok akciói szerepelnek?', 'Ezen az oldalon az Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann és Müller GVH-nak jelentett akciós árai. A Bármiár főoldalán, az Akciók fülön ezen felül a Lidl, Penny, Aldi és Coop heti szórólap-ajánlatai is láthatók, a boltok saját honlapjáról.'],
-  ['Mennyibe kerül a Bármiár?', 'A cetli, az akciók és a termékkereső ingyenes. A teljes lista bolti szétosztása az első alkalommal regisztráció nélkül, utána ingyenes regisztrációval korlátlanul használható.'],
+  ['Melyik boltok akciói szerepelnek?', 'Ezen az oldalon az Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann és Müller GVH-nak jelentett akciós árai. A Bármiár főoldalán, az Akciók fülön ezen felül a heti szórólap-ajánlatok is láthatók: a Lidl, a Penny, az Aldi és a Coop honlapjáról, valamint a Tesco és a Spar akciós újságjából.'],
+  ['Mennyibe kerül a Bármiár?', 'A cetli, az akciók és a termékkereső ingyenes. A teljes lista bolti szétosztása is ingyenes, regisztráció nélkül.'],
   ['Hogyan lesz az akciókból bevásárlóterv?', 'Tedd a termékeket a cetlire, és a Bármiár kiszámolja, melyik boltból mit érdemes venni vagy rendelni, a kiszállítási díjjal és a minimális rendelési értékkel együtt.'],
 ];
 const akciokFaqLd = faqLd(faq);
@@ -331,30 +354,88 @@ if (deals.length) {
 ${dealTable(deals.slice(0, 100))}
 ${akciokFaqHtml}` + foot(1));
   urls.push('akciok/');
-  for (const ch of ORDER) { const list = byChain[ch]; if (!list) continue; const t = list[0], nm = CHAIN_NAMES[ch];
-    const ti = `${nm} akciók: ${list.length} kedvezményes termék, akár −${t.pct}% | Bármiár`;
-    const de = `${nm} akciói: ${list.length} termék kedvezménnyel. A legnagyobb: ${t.n} −${t.pct}% (${ft(t.p)}). Naponta frissülő lista a hivatalos áradatbázisból.`;
-    await mkdir(`akciok/${ch}`, { recursive: true });
-    const storeQna = [
-      [`Mennyi akciós termék szerepel a ${nm} kínálatában?`, `A ${nm} a(z) ${today} napi adatok szerint ${list.length} terméket jelentett akciós áron. A legnagyobb kedvezmény: ${t.n}, −${t.pct}%, ${ft(t.w)} helyett ${ft(t.p)}.`],
-      [`Honnan származnak a ${nm} akciói?`, 'Az áruházláncok naponta jelentik áraikat a Gazdasági Versenyhivatal Árfigyelő adatbázisába. Az árak tájékoztató jellegűek, boltonként eltérhetnek.'],
-    ];
-    const storeLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Bármiár', item: SITE },
-      { '@type': 'ListItem', position: 2, name: 'Akciók', item: SITE + 'akciok/' },
-      { '@type': 'ListItem', position: 3, name: nm + ' akciók', item: `${SITE}akciok/${ch}/` },
-    ] };
-    await writeFile(`akciok/${ch}/index.html`, head(ti, de, `akciok/${ch}/`, 2, `<meta property="og:image" content="${SITE}img/og.jpg"><script type="application/ld+json">${JSON.stringify(storeLd)}</script><script type="application/ld+json">${JSON.stringify(dealLd(list.slice(0, 80), nm + ' akciói', `akciok/${ch}/`))}</script><script type="application/ld+json">${JSON.stringify(faqLd(storeQna))}</script>`) + `
+}
+for (const ch of STORE_PAGES) {
+  const list = byChain[ch] || [], now = flyNow[ch] || [], soon = flySoon[ch] || [], t = list[0], nm = CHAIN_NAMES[ch], total = list.length + now.length;
+  const sum = [list.length && `${list.length} jelentett akciós ár`, now.length && `${now.length} szórólap-ajánlat`].filter(Boolean).join(' és ');
+  const ti = total ? `${nm} akciók ma: ${total} ajánlat árral${soon.length ? `, és ${soon.length} hamarosan` : ''} | Bármiár` : soon.length ? `${nm} akciók: ${soon.length} hamarosan induló ajánlat árral | Bármiár` : `${nm} akciók | Bármiár`;
+  const de = total ? `${nm} akciói ${today} napon: ${sum}.${t ? ` A legnagyobb kedvezmény: ${t.n} −${t.pct}% (${ft(t.p)}).` : ''} Érvényességgel, egységárral, naponta frissítve.` : `${nm} akciói érvényességgel és egységárral, naponta frissítve.`;
+  await mkdir(`akciok/${ch}`, { recursive: true });
+  const storeQna = [
+    [`Mennyi ${nm} akció szerepel most az oldalon?`, total ? `A(z) ${today} napi adatok szerint ${sum}.${t ? ` A legnagyobb jelentett kedvezmény: ${t.n}, −${t.pct}%, ${ft(t.w)} helyett ${ft(t.p)}.` : ''}${soon.length ? ` További ${soon.length} ajánlat a következő napokban indul.` : ''}` : `A(z) ${today} napi adatokban nincs ma élő ${nm} akció.${soon.length ? ` ${soon.length} ajánlat a következő napokban indul.` : ''} Az oldal naponta frissül.`],
+    [`Honnan származnak a ${nm} akciói?`, `${ch === 'kifli' || ch === 'auchan' ? 'A GVH Árfigyelő adatbázisából és a bolt nyilvános webáruházából.' : ch === 'coop' ? 'A Coop honlapjáról.' : ch === 'tesco' || ch === 'spar' ? 'A GVH Árfigyelő adatbázisából és a lánc akciós újságjából.' : 'A GVH Árfigyelő adatbázisából, a szórólap-ajánlatok pedig a lánc honlapjáról.'} Az árak tájékoztató jellegűek, boltonként eltérhetnek.`],
+  ];
+  const storeLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Bármiár', item: SITE },
+    { '@type': 'ListItem', position: 2, name: 'Akciók', item: SITE + 'akciok/' },
+    { '@type': 'ListItem', position: 3, name: nm + ' akciók', item: `${SITE}akciok/${ch}/` },
+  ] };
+  const lds = [storeLd, ...(list.length ? [dealLd(list.slice(0, 80), nm + ' akciói', `akciok/${ch}/`)] : []), faqLd(storeQna)];
+  await writeFile(`akciok/${ch}/index.html`, head(ti, de, `akciok/${ch}/`, 2, lds.map(x => `<script type="application/ld+json">${JSON.stringify(x)}</script>`).join('')) + `
 <nav class="crumb"><a href="../../">Bármiár</a> › <a href="../">Akciók</a> › ${nm}</nav>
 <h1>${nm} akciók</h1>
-<p class="lead">A ${nm} az adatfelvétel napján (${today}) <b>${list.length} terméket</b> jelentett akciós áron. A legnagyobb kedvezmény: <b>${esc(t.n)}</b>, <b>−${t.pct}%</b>, ${ft(t.w)} helyett ${ft(t.p)}.</p>
-<p class="lead">Az adatfelvétel dátuma nem az akció érvényességi határideje. Vásárlás előtt ellenőrizd az aktuális árat és feltételeket a kereskedőnél.</p>
-<p class="cta"><a class="btn" href="../../#akciok">Összes akció szűrhetően, cetlire tétellel</a></p>
-${dealTable(list.slice(0, 80))}
+<p class="lead">${total ? `Adatnap: ${today}. Most <b>${sum}</b> látható.` : soon.length ? `Adatnap: ${today}. Ma élő ${nm} akciót nem látunk, de <b>${soon.length} ajánlat</b> a következő napokban indul.` : `A(z) ${today} napi adatokban nincs ${nm} akció.`}${t ? ` A legnagyobb jelentett kedvezmény: <b>${esc(t.n)}</b>, <b>−${t.pct}%</b>, ${ft(t.w)} helyett ${ft(t.p)}.` : ''}</p>
+${gaps.includes(ch) ? `<p class="gap">Ma nem érkezett elég adat a ${nm} áraiból a GVH Árfigyelőbe, ezért a jelentett akciók listája hiányos lehet.</p>` : ''}
+<p class="cta"><a class="btn" href="../../#akciok">Szűrés és cetlire tétel</a></p>
+${shareRow(`akciok/${ch}/`, `${nm} akciók egy helyen, érvényességgel:`)}
+${now.length ? `<h2>Most érvényes szórólap-ajánlatok</h2>${flyTable(now)}` : ''}
+${soon.length ? `<h2>Hamarosan induló ajánlatok</h2><p>Ezek az árak még nem élnek, az első érvényes nap a termék alatt olvasható.</p>${flyTable(soon)}` : ''}
+${list.length ? `<h2>Jelentett akciós árak</h2><p>Az adatfelvétel napja nem az akció érvényességi határideje. Vásárlás előtt ellenőrizd az árat a boltnál.</p>${dealTable(list.slice(0, 80))}` : ''}
 ${faqHtml(storeQna)}
 <h2>Más boltok akciói</h2>${chainLinks(2)}` + foot(2));
-    urls.push(`akciok/${ch}/`);
-  }
+  urls.push(`akciok/${ch}/`);
+}
+
+// ---- a nap legolcsóbb boltja: mintakosár (minta: a brit Which? havi kosara) ----
+const catById = Object.fromEntries(cats.map(c => [c.id, c]));
+const bk = basketOn(chainHist, catById, chainHist.days.length - 1), wins = basketWins(chainHist, catById);
+const huList = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' és ' + a[a.length - 1] : a[0] || '';
+await mkdir('legolcsobb-bolt', { recursive: true });
+{
+  const w = bk && bk.rows[0], z = bk && bk.rows[bk.rows.length - 1], names = bk ? huList(bk.rows.map(r => CHAIN_NAMES[r.ch])) : '';
+  const ti = 'Melyik a legolcsóbb bolt ma? Napi mintakosár boltonként | Bármiár';
+  const de = bk ? `${today}: a ${bk.items.length} tételes mintakosár a legolcsóbb itt: ${CHAIN_NAMES[w.ch]} (${ft(w.sum)}). Összehasonlítva: ${names}. Naponta frissül.` : 'Napi mintakosár: ugyanazok az alapélelmiszerek boltonként összeadva.';
+  const qna = [
+    ['Melyik a legolcsóbb bolt ma?', bk ? `A(z) ${today} napi mintakosárnál: ${CHAIN_NAMES[w.ch]}, ${ft(w.sum)}. A legdrágább az összehasonlított láncok közül: ${CHAIN_NAMES[z.ch]}, ${ft(z.sum)}.` : `A(z) ${today} napi adatokból nem állítható össze tisztességes összehasonlítás.`],
+    ['Hogyan számoljuk a mintakosarat?', 'Minden láncnál ugyanazokat a termékköröket és ugyanazt a mennyiséget adjuk össze, a lánc legkedvezőbb egységárával. Csak az a tétel számít bele, amelyre aznap minden összehasonlított láncnál van ár. Az akciós ár benne van, a hűségkártyás, kuponos és több darabra szóló ár nincs.'],
+    ['Miért más nálam a végösszeg?', 'A kosár a legolcsóbb megfelelő terméket nézi, nem márkát és nem minőséget, és egységárral számol, nem egész csomaggal. A saját listádat a cetlin tudod kiszámolni, ott a ténylegesen megvehető csomagokkal számolunk.'],
+  ];
+  await writeFile('legolcsobb-bolt/index.html', head(ti, de, 'legolcsobb-bolt/', 1, `<script type="application/ld+json">${JSON.stringify(faqLd(qna))}</script>`) + `
+<nav class="crumb"><a href="../">Bármiár</a> › Legolcsóbb bolt ma</nav>
+<h1>Melyik a legolcsóbb bolt ma?</h1>
+${bk ? `<p class="lead">A ${bk.items.length} tételes mintakosár ma itt a legolcsóbb: <b>${CHAIN_NAMES[w.ch]}</b>, <b>${ft(w.sum)}</b>. A legdrágábbnál (${CHAIN_NAMES[z.ch]}) ugyanez ${ft(z.sum)}, a különbség ${ft(z.sum - w.sum)}.</p>
+<div class="scroll"><table><thead><tr><th>Bolt</th><th class="r">A mintakosár ára</th><th class="r">Különbség</th></tr></thead><tbody>
+${bk.rows.map(r => `<tr${r.sum === w.sum ? ' class="win"' : ''}><td><b>${CHAIN_NAMES[r.ch]}</b><div class="bar"><i style="width:${Math.round(r.sum / z.sum * 100)}%"></i></div></td><td class="r"><b>${ft(r.sum)}</b></td><td class="r">${r.sum === w.sum ? 'legolcsóbb' : '+' + ft(r.sum - w.sum)}</td></tr>`).join('\n')}
+</tbody></table></div>
+<p class="m">Adatnap: ${today}. Forrás: GVH Árfigyelő.</p>` : `<p class="lead">A(z) ${today} napi adatokból nem állítható össze tisztességes összehasonlítás, mert túl kevés lánctól érkezett ár.</p>`}
+${bk && bk.absent.length ? `<p class="gap">Ma kimaradt, mert nincs róla elég adat: <b>${bk.absent.map(ch => CHAIN_NAMES[ch]).join(', ')}</b>.</p>` : ''}
+<p class="cta"><a class="btn" href="../${bk ? '?l=' + bk.items.join(',') : ''}">Kiszámolom a saját listámmal</a></p>
+${bk ? shareRow('legolcsobb-bolt/', `Ma itt a legolcsóbb a ${bk.items.length} tételes mintakosár: ${CHAIN_NAMES[w.ch]}, ${ft(w.sum)}.`) : ''}
+${wins.n >= 5 ? `<h2>Hány napon volt a legolcsóbb?</h2><p>Az elmúlt ${wins.n} összehasonlítható napon (${wins.from} óta). A kosár tételei és a láncok köre naponta változhat attól függően, honnan jött adat.</p><div class="scroll"><table><thead><tr><th>Bolt</th><th class="r">Legolcsóbb napok</th></tr></thead><tbody>${wins.wins.map(([ch, n]) => `<tr><td><b>${CHAIN_NAMES[ch]}</b></td><td class="r">${n} nap</td></tr>`).join('')}</tbody></table></div>` : ''}
+${bk ? `<h2>Mi van a kosárban?</h2><p class="links">${bk.items.map(id => `<a href="../hol-olcsobb/${catById[id].s}/">${esc(catById[id].n)}, ${amount(catById[id].r, catById[id].u)}</a>`).join(' ')}</p>` : ''}
+${faqHtml(qna)}` + foot(1));
+  urls.push('legolcsobb-bolt/');
+}
+// ---- heti árváltozás ----
+const wk = weeklyChanges(chainHist, cats.filter(c => !c.x));
+await mkdir('arvaltozas', { recursive: true });
+{
+  const top = wk && wk.down[0], idx = wk ? `${wk.index < 0 ? '−' : '+'}${Math.abs(wk.index).toFixed(1).replace('.', ',')}%` : '';
+  const row = x => `<tr><td><a href="../hol-olcsobb/${x.c.s}/"><b>${esc(x.c.n)}</b></a> · ${CHAIN_NAMES[x.ch]}<div class="m">${esc(x.c.o[x.ch].n)}</div></td><td class="r"><s>${ft(x.from)}</s> <b>${ft(x.to)}</b>/${unitLabel(x.c.u)}</td><td class="r"><b class="${x.pct < 0 ? 'good' : 'bad'}">${x.pct < 0 ? '−' : '+'}${Math.round(Math.abs(x.pct))}%</b></td></tr>`;
+  const tbl = l => `<div class="scroll"><table><thead><tr><th>Termékkör és bolt</th><th class="r">Egy hete, ma</th><th class="r">Változás</th></tr></thead><tbody>\n${l.slice(0, 25).map(row).join('\n')}\n</tbody></table></div>`;
+  const de = wk ? `${wk.since} óta ${wk.down.length} bolti ár csökkent és ${wk.up.length} nőtt.${top ? ` A legnagyobb esés: ${top.c.n}, ${CHAIN_NAMES[top.ch]}, −${Math.round(-top.pct)}%.` : ''} Naponta frissül.` : 'Mi lett olcsóbb és mi drágult egy hét alatt a boltokban? Naponta frissül.';
+  await writeFile('arvaltozas/index.html', head('Mi lett olcsóbb a héten? Heti árváltozás boltonként | Bármiár', de, 'arvaltozas/', 1) + `
+<nav class="crumb"><a href="../">Bármiár</a> › Heti árváltozás</nav>
+<h1>Mi lett olcsóbb, és mi drágult a héten?</h1>
+${wk ? `<p class="lead">${wk.since} és ${today} között <b>${wk.down.length} bolti ár csökkent</b>, <b>${wk.up.length} nőtt</b> legalább 3%-kal. A ${wk.pairs} vizsgált ár átlagos változása <b>${idx}</b>.</p>
+${gapNote}
+${shareRow('arvaltozas/', `Mi lett olcsóbb a héten a boltokban?${top ? ` ${top.c.n}: −${Math.round(-top.pct)}% (${CHAIN_NAMES[top.ch]}).` : ''}`)}
+${wk.down.length ? `<h2>Olcsóbb lett</h2>${tbl(wk.down)}` : ''}
+${wk.up.length ? `<h2>Drágult</h2>${tbl(wk.up)}` : ''}
+<h2>Hogyan számoljuk?</h2>
+<p>Minden láncnál a termékkör legkedvezőbb egységárát hasonlítjuk a lánc saját egy héttel korábbi árához. Ha közben más termék lett a legolcsóbb, az is változásnak látszik. A 60%-nál nagyobb ugrást kihagyjuk, mert az többnyire elírás vagy eltérő kiszerelés. Ez nem hivatalos inflációs adat.</p>` : '<p class="lead">Még nincs egyheti adatunk az összehasonlításhoz.</p>'}
+<p class="cta"><a class="btn" href="../">Összeállítom a cetlimet</a></p>` + foot(1));
+  urls.push('arvaltozas/');
 }
 // ---- napi önellenőrzés: melyik forrásból mennyi adat jött, és mi gyanús ----
 {
@@ -363,6 +444,7 @@ ${faqHtml(storeQna)}
   const xFresh = extra.cats.length > 0 && extra.cats.every(c => c.x === today);
   const sources = [
     ['GVH Árfigyelő (9 lánc, alapélelmiszer és háztartás)', productCount, productCount > 10000 ? 'rendben' : 'kevés adat'],
+    ...gaps.map(ch => [`GVH Árfigyelő: ${CHAIN_NAMES[ch]}`, cats.filter(c => c.o[ch]).length, 'adatkiesés']),
     ['Kifli.hu webáruház (sör, üdítő, csokoládé)', xr('kifli'), st(xr('kifli'), xFresh)],
     ['Auchan webáruház (sör, üdítő, csokoládé)', xr('auchan'), st(xr('auchan'), xFresh)],
     ['Lidl heti ajánlatok', fl('lidl'), st(fl('lidl'), fly.updated === today)],
@@ -414,6 +496,8 @@ await writeFile('llms.txt', `# Bármiár (barmiar.hu)
 - [Kezdőlap, cetli és kosárbontó](${SITE})
 - [Hivatalos akciós újságok](${SITE}ujsagok.html): ellenőrzött áruházi forrásoldalak
 - [Mai akciók](${SITE}akciok/): a nap legnagyobb kedvezményei, boltonként is
+- [Legolcsóbb bolt ma](${SITE}legolcsobb-bolt/): napi mintakosár boltonként${bk ? `; ma: ${CHAIN_NAMES[bk.rows[0].ch]}, ${ft(bk.rows[0].sum)}, ${bk.items.length} tétel` : ''}
+- [Heti árváltozás](${SITE}arvaltozas/): mi lett olcsóbb és mi drágult egy hét alatt
 - [Hol olcsóbb?](${SITE}hol-olcsobb/): ${cats.length} termékkategória ára boltonként
 - [Bevásárlási útmutatók](${SITE}utmutatok/): bolti és online kosár, plusz megálló, kiszerelés és árforrások
 - [Oldaltérkép](${SITE}sitemap.xml)

@@ -79,8 +79,9 @@ const unesc = t => t.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").repla
 const tidy = t => { let n = String(t).replace(/\+\s*\d+\s*FT\s*BET[ÉE]TD[ÍI]J/i, '').replace(/\s+/g, ' ').trim(); if (n === n.toUpperCase() && n.length > 3) n = n.charAt(0) + n.slice(1).toLowerCase(); return n; };
 const unitOf = t => (/\d\s*(k?g|dkg)\b|\/\s*kg/i.test(t) ? 'kg' : /\d\s*(m|c|d)?l\b|\/\s*l\b/i.test(t) ? 'l' : '');
 // The flyer list can show upcoming offers. Today's prices must respect known validity dates.
-export function flyerAppliesToday(validity, explicitEnd, today) {
-  if (explicitEnd && explicitEnd < today) return false;
+// 'most' | 'hamarosan' | 'lejart' – ugyanezt a szabályt használja az index.html flyState függvénye.
+export function flyerState(validity, explicitEnd, today) {
+  if (explicitEnd && explicitEnd < today) return 'lejart';
   const label = String(validity || '').split('·', 1)[0].trim();
   const range = label.match(/^(\d{2})\.(\d{2})\.\s*[-–—]\s*(\d{2})\.(\d{2})\.?$/);
   const single = label.match(/^(\d{2})\.(\d{2})\.\s*-?\s*(től|ig)$/i);
@@ -93,17 +94,12 @@ export function flyerAppliesToday(validity, explicitEnd, today) {
       return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
     }).sort((a, b) => Math.abs(Date.parse(a) - reference) - Math.abs(Date.parse(b) - reference))[0];
   };
-  if (range) {
-    const start = nearest(range[1], range[2]);
-    const end = nearest(range[3], range[4]);
-    return !!(start && end && start <= today && today <= end);
-  }
-  if (single) {
-    const date = nearest(single[1], single[2]);
-    return !!date && (single[3].toLowerCase() === 'től' ? date <= today : today <= date);
-  }
-  return true;
+  let start, end;
+  if (range) { start = nearest(range[1], range[2]); end = nearest(range[3], range[4]); }
+  else if (single) { if (single[3].toLowerCase() === 'ig') end = nearest(single[1], single[2]); else start = nearest(single[1], single[2]); }
+  return start && start > today ? 'hamarosan' : end && end < today ? 'lejart' : 'most';
 }
+export const flyerAppliesToday = (validity, explicitEnd, today) => flyerState(validity, explicitEnd, today) === 'most';
 
 function nuxt(html) {
   const m = html.match(/<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); if (!m) return null;

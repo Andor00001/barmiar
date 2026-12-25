@@ -46,15 +46,17 @@
           document.cookie = name+'=; Max-Age=0; Path=/; SameSite=Lax'+(domain?'; Domain='+domain:'');
       }
     }
-    panel.hidden = true; settings.hidden = false;
+    panel.hidden = true; settings.hidden = false; dock();
   }
   const wrapper = document.createElement('div'); wrapper.id = 'webhid-analytics-consent';
   const root = wrapper.attachShadow({mode:'open'});
   root.innerHTML = `<style>:host{position:fixed;z-index:2147483000;bottom:12px;left:12px;max-width:calc(100vw - 24px);font:14px/1.5 system-ui,sans-serif;color:#172332}*{box-sizing:border-box}[hidden]{display:none!important}.panel{width:420px;max-width:100%;padding:18px;background:#fff;border:1px solid #667788;border-radius:12px;box-shadow:0 6px 30px #0003}h2{font-size:17px;margin:0 0 8px}p{margin:0 0 12px}.buttons{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;border:1px solid #42556a;background:#fff;color:#172332;border-radius:6px;padding:9px 12px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #2684ff;outline-offset:2px}.settings{font-size:12px;padding:6px 9px;background:#fff}a{color:#164bb0}</style><section class="panel" role="region" aria-label="Látogatottság mérése"><h2>Látogatottság mérése</h2><p>Hozzájárulsz, hogy a Google Analytics sütikkel mérje az oldal látogatottságát? Csak a nyilvános oldalmegnyitást mérjük; űrlapadatot nem küldünk. A Google az eszköz és a hálózat adatait is feldolgozza. A döntést 180 napig megőrizzük, és a „Mérés beállítása” gombbal bármikor módosíthatod.</p><p><a href="https://policies.google.com/technologies/partner-sites?hl=hu" target="_blank" rel="noopener noreferrer">A Google adatkezelése</a></p><div class="buttons"><button type="button" data-choice="declined">Nem kérem</button><button type="button" data-choice="accepted">Hozzájárulok</button></div></section><button type="button" class="settings">Mérés beállítása</button>`;
   const panel = root.querySelector('.panel'), settings = root.querySelector('.settings');
-  panel.hidden = choice !== null; settings.hidden = choice === null;
+  // Döntés után a beállító gomb az oldal aljára kerül, hogy ne takarja a tartalmat.
+  const dock = () => { wrapper.style.cssText = panel.hidden ? 'position:static;display:block;padding:8px 24px 16px' : ''; };
+  panel.hidden = choice !== null; settings.hidden = choice === null; dock();
   root.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => save(button.dataset.choice)));
-  settings.addEventListener('click', () => {panel.hidden=false;settings.hidden=true;root.querySelector('[data-choice]').focus();});
+  settings.addEventListener('click', () => {panel.hidden=false;settings.hidden=true;dock();root.querySelector('[data-choice]').focus();});
   document.body.append(wrapper);
   if (choice === 'accepted') start();
 })();

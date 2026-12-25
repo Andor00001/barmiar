@@ -60,3 +60,14 @@ A `signups` és `outbound_clicks` táblák a `barmiar` Supabase-projektben vanna
 - A napi áradat betöltésekor a böngésző összeveti a legjobb árat az utoljára látottal. Árcsökkenésnél jelzés jelenik meg a főoldal tetején és a Termékek menüponton; a `#figyelt` link a listára visz.
 - Bejegyzésenként legfeljebb 8 árváltozást őrzünk meg (dátum, legjobb ár, bolt). A szórólap-ajánlatok nem figyelhetők, mert hetente más néven jelennek meg.
 
+
+## Napi kimutatások, látható érvényesség, mobil felület (2026-12-25)
+
+- `scripts/insights.mjs` (teszt: `scripts/insights.test.mjs`): láncok napi ártörténete (`data/chain-history.json`, legfeljebb 60 nap), adatkiesés felismerése, mintakosár, heti árváltozás, ártrend-ítélet.
+- Új, naponta épülő oldalak: `legolcsobb-bolt/` (azonos tételek boltonként; csak az számít, ami minden összehasonlított láncnál megvan) és `arvaltozas/` (láncon belüli heti változás; a 60%-nál nagyobb ugrás kimarad).
+- `akciok/<bolt>/`: a szórólap-ajánlatok is szerepelnek, érvényességgel; a kilenc fő bolt oldala akkor sem tűnik el, ha aznap nincs jelentett akció.
+- Szórólap-ajánlat csak az érvényességi idejében számít mainak. A később induló külön, „Hamarosan indul” szűrőben látszik. A szabály két helyen él (`flyerState` a `scripts/extra.mjs`-ben, `flyState` az `index.html`-ben), teszt ellenőrzi, hogy egyeznek.
+- Ha egy lánc adata kiesik a GVH-forrásból, azt a `data/prices.json` `gaps` mezője jelzi, és az oldal kiírja.
+- Cetli: „N nap legjobb ára” jelzés (`data/history.json`), mentett cetlik (böngészőben, legfeljebb 12), megosztható megtakarítás-kép (a cetli tartalma nem kerül rá).
+- Heti kézi kiolvasásnál a `data/flyers_manual.json` még érvényes tételeit meg kell tartani, nem felülírni.
+- Nemzetközi minták és a kihagyott ötletek: `docs/nemzetkozi-mintak-2026-12.md`.
