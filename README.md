@@ -71,3 +71,12 @@ A `signups` és `outbound_clicks` táblák a `barmiar` Supabase-projektben vanna
 - Cetli: „N nap legjobb ára” jelzés (`data/history.json`), mentett cetlik (böngészőben, legfeljebb 12), megosztható megtakarítás-kép (a cetli tartalma nem kerül rá).
 - Heti kézi kiolvasásnál a `data/flyers_manual.json` még érvényes tételeit meg kell tartani, nem felülírni.
 - Nemzetközi minták és a kihagyott ötletek: `docs/nemzetkozi-mintak-2026-12.md`.
+
+## Lista, összehasonlítás, választás (2026-12-25)
+
+- **Sorrend**: először a lista készül el (`S.ready` hamis), utána jön az összehasonlítás, végül a vásárlási mód (`S.way`: `egy`, `tobb`, `hazhoz`, `mix`), mindegyik a saját végösszegével.
+- **Hozzáadás**: gépelés közben találatok árral; „Hozzáad” gomb; az androidos sortörésként érkező Enter is hozzáad. A kész listák hozzáadnak, nem cserélnek. Törlés, ürítés, lista-hozzáadás visszavonható.
+- **Mennyiség**: tételenként darab, g, dkg, kg, ml, dl, l, m vagy csomag. Kilós árunál a darabot átlagsúlyból becsüljük (`PIECE`). Csak a kimérve kapható áru osztható (`weighed`), a csomagolt egész csomag.
+- **Nincs félreárazás**: ha a felírt összetett szó más dolog (például mogyoróvaj, édesburgonya), és nincs rá árunk, nem a hasonló termék árát kapja.
+- **Új termékkörök** (`scripts/extra.mjs`, Auchan és Kifli.hu): koktélparadicsom, fürtös paradicsom, lila hagyma, kaliforniai és kápia paprika, csiperkegomba, szőlő, cukkini, padlizsán.
+- Teszt: `scripts/app.test.mjs`.

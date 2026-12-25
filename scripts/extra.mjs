@@ -1,7 +1,7 @@
-// Bármiár – kiegészítő árforrás azokra a termékkörökre, amelyek nincsenek a GVH Árfigyelőben (sör, csokoládé, üdítő).
+// Bármiár – kiegészítő árforrás azokra a termékkörökre, amelyek nincsenek a GVH Árfigyelőben (sör, csokoládé, üdítő, néhány zöldség és gyümölcs).
 // Szabályok, amelyeket a kód betart:
 //  - naponta legfeljebb egyszer kérdez (az update.mjs a nap második futásakor a reggeli adatot viszi tovább),
-//  - névvel azonosítja magát (User-Agent), kérések között szünetet tart, összesen kb. 60 kérés naponta,
+//  - névvel azonosítja magát (User-Agent), kérések között szünetet tart, összesen kb. 80 kérés naponta (egy oldalt egy futásban csak egyszer kér le),
 //  - csak a boltok nyilvános, a robots.txt által nem tiltott oldalait olvassa; ha egy bolt elutasít (403/429), aznap nem próbálkozik tovább,
 //  - a forrást az oldal minden érintett helyen megnevezi.
 const UA = 'barmiar.hu-arfrissito/1.0 (+https://barmiar.hu/; napi egy lekerdezes)';
@@ -16,8 +16,27 @@ export const EXTRA = [
   { id: 9006, fk: n => /jeges tea|ice ?tea|limonade|szensavmentes|topjoy/.test(n) && !/szorp|sportital/.test(n), n: 'Jeges tea, limonádé', u: 'l', r: 1.5, k: 'jeges tea,ice tea,limonade,szensavmentes udito', kifli: [300113638], auchan: ['italok/asvanyviz-gyumolcsle-uditoital-szorp/limonade-es-ice-tea.c-5642', 'italok/asvanyviz-gyumolcsle-uditoital-szorp/limonade-es-ice-tea/limonadek.c-6115', 'italok/asvanyviz-gyumolcsle-uditoital-szorp/limonade-es-ice-tea/tea-alapu-uditok.c-6117', 'italok/asvanyviz-gyumolcsle-uditoital-szorp/limonade-es-ice-tea/zold-tea-alapu-uditok.c-6114'] },
   { id: 9007, fk: n => /energiaital|energy drink/.test(n), n: 'Energiaital', u: 'l', r: 0.25, k: 'energiaital,energia ital', kifli: [300113620], auchan: ['italok/asvanyviz-gyumolcsle-uditoital-szorp/energia-italok.c-5638', 'italok/asvanyviz-gyumolcsle-uditoital-szorp/energia-italok/energia-italok.c-6089'] },
 ];
-const blocked = {};
+// Gyakran felírt zöldségek, amelyeket a GVH külön nem követ. A „koktélparadicsom” nem sima paradicsom: más az ára és a kiszerelése.
+const VEG = 'Zöldség, gyümölcs', AZ = 'friss-elelmiszer/zoldseg-gyumolcs/', notVeg = /kremm?|hummus|humusz|ontet|szosz|mix|chips|leves|savany|konzerv|szaritott|aszalt|pacolt|izu|pure|bonduelle/;
+const veg = (id, n, r, k, yes, no, kifli, auchan) => ({ id, n, r, k, u: 'kg', g: VEG, kifli, auchan: auchan.map(p => AZ + p), fk: x => yes.test(x) && !notVeg.test(x) && !(no && no.test(x)) });
+const TOM = 'zoldseg/paradicsom-paprika.c-6355', ONI = 'zoldseg/hagyma.c-6352';
+EXTRA.push(
+  veg(9101, 'Koktélparadicsom', 0.25, 'koktelparadicsom,koktel paradicsom,paradicsom koktel,cherry paradicsom,cherryparadicsom,cseresznyeparadicsom,cseresznye paradicsom', /(koktel|cherry|bebi.?szilva).*paradicsom|paradicsom.*(koktel|cherry)/, null, [300113965], [TOM]),
+  veg(9102, 'Fürtös paradicsom', 0.5, 'furtos paradicsom,paradicsom furtos', /furtos.*paradicsom|paradicsom.*furtos/, /koktel|cherry|szilva/, [300113965], [TOM]),
+  veg(9103, 'Lila hagyma', 0.5, 'lila hagyma,lilahagyma,voros salatahagyma', /lila ?hagyma/, null, [300113899], [ONI]),
+  veg(9104, 'Kaliforniai paprika', 0.5, 'kaliforniai paprika,kaliforniai', /kaliforniai/, null, [300113953], [TOM]),
+  veg(9105, 'Kápia paprika', 0.5, 'kapia paprika,kapia', /kapia/, null, [300113953], [TOM]),
+  veg(9106, 'Csiperkegomba', 0.25, 'gomba,csiperke,csiperkegomba,sampinyon', /csiperke/, null, [300113458], ['zoldseg/gomba.c-6350']),
+  veg(9107, 'Szőlő', 0.5, 'szolo', /szolo/, /le\b|mag\b/, [300113827], ['gyumolcs/szolo-es-bogyos-gyumolcsok.c-6340']),
+  veg(9108, 'Cukkini', 1, 'cukkini', /cukkini/, null, [], ['zoldseg/cukkini-padlizsan-tokfele.c-6357']),
+  veg(9109, 'Padlizsán', 1, 'padlizsan', /padlizsan/, null, [], ['zoldseg/cukkini-padlizsan-tokfele.c-6357']),
+);
+const blocked = {}, seenPages = new Map();
 async function get(host, url, json) {
+  if (!seenPages.has(url)) seenPages.set(url, fetchPage(host, url, json));
+  return seenPages.get(url);
+}
+async function fetchPage(host, url, json) {
   if (blocked[host]) throw new Error(host + ' ma elutasított');
   await sleep(1200);
   const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: json ? 'application/json' : 'text/html', 'Accept-Language': 'hu' } });
@@ -187,6 +206,7 @@ export async function fetchExtra({ ORDER, norm, slugify, today, flyers = [] }) {
     for (const [nm, fn] of [['kifli', kifli], ['auchan', auchan]]) { try { prods = prods.concat(await fn(def)); } catch (e) { log.push(def.n + ': ' + e.message); } }
     // a feltételhez kötött Coop-ár (kártya, kupon, több darab) nem lehet egy termékkör „legjobb ára”: csak az Akciók között látszik
     for (const f of flyers) if (f.u === def.u && f.k > 0 && !(f.s === 'coop' && / – (Coop Klub|\d+ db vásárlása)/.test(f.n)) && def.fk(norm(f.n), f.k)) prods.push({ ch: f.s, n: /\d\s*(ml|l|g|kg)\b/i.test(f.n) ? f.n : f.n + ' ' + String(f.k).replace('.', ',') + ' ' + f.u, k: f.k, p: f.p, w: f.w });
+    if (def.g === VEG) prods = prods.filter(x => def.fk(norm(x.n), x.k)); // a zöldséges oldalakon többféle termék van együtt
     const seen = new Set(); prods = prods.filter(x => { const key = x.ch + '|' + x.n + '|' + x.k; if (seen.has(key)) return false; seen.add(key); return true; });
     if (!prods.length) continue;
     const us = prods.map(x => x.p / x.k).sort((a, b) => a - b), med = us[Math.floor(us.length / 2)];
@@ -201,7 +221,7 @@ export async function fetchExtra({ ORDER, norm, slugify, today, flyers = [] }) {
     if (!Object.keys(o).length) continue;
     const wc = {}; for (const p of sane) for (const w of new Set(norm(p.n).split(' '))) if (w.length >= 4 && !/\d/.test(w)) wc[w] = (wc[w] || 0) + 1;
     const words = Object.entries(wc).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 60).map(([w]) => w);
-    cats.push({ id: def.id, n: def.n, f: def.n, g: GROUP, s: slugify(def.n), u: def.u, r: def.r, k: def.k.split(','), c: sane.length, w: words, o, x: today });
+    cats.push({ id: def.id, n: def.n, f: def.n, g: def.g || GROUP, s: slugify(def.n), u: def.u, r: def.r, k: def.k.split(','), c: sane.length, w: words, o, x: today });
     for (const p of sane) { const pr = new Array(ORDER.length).fill(0), was = new Array(ORDER.length).fill(0), j = ORDER.indexOf(p.ch); pr[j] = p.p; const row = [p.n, def.id, p.k, pr, 0]; if (p.w) { was[j] = p.w; row.push(was); } rows.push(row); }
   }
   return { cats, rows, log };

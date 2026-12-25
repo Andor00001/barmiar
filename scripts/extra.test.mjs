@@ -46,3 +46,12 @@ test('Coop offers keep their condition in the name and the unconditional price a
   assert.equal(r[2].k, 1);
   assert.equal(flyerAppliesToday(r[2].v, null, '2026-12-09'), true);
 });
+
+test('cocktail tomatoes are their own product, not plain tomatoes or tomato spreads', () => {
+  const by = id => EXTRA.find(x => x.id === id).fk;
+  for (const n of ['cherry paradicsom 250 g', 'paradicsom koktel', 'koktel paradicsom csomagolt 500 g', 'magyar furtos bebi-szilvaparadicsom 250 g']) assert.equal(by(9101)(n), true, n);
+  for (const n of ['paradicsom ledig', 'furtos paradicsom ledig', 'noa paradicsomos bazsalikomos krem 175 g', 'auchan koktel virsli 200 g']) assert.equal(by(9101)(n), false, n);
+  assert.equal(by(9102)('furtos paradicsom ledig'), true);
+  assert.equal(by(9102)('lust furtos cherry paradicsom 200g'), false);
+  assert.equal(by(9103)('lilahagyma 500 g'), true);
+});

@@ -196,7 +196,7 @@ chainHist = recordDay(chainHist, cats, today);
 await writeFile('data/chain-history.json', JSON.stringify(chainHist));
 const gaps = dataGaps(chainHist, Object.values(CHAINS));
 if (gaps.length) console.log('Adatkiesés a GVH-forrásban: ' + gaps.join(', '));
-await writeFile('data/prices.json', JSON.stringify({ updated: today, gaps, source: 'GVH Árfigyelő (arfigyelo.gvh.hu); sör, üdítő, csokoládé: Kifli.hu és Auchan webáruház; heti akciók: Lidl, Penny, Aldi, Coop honlapja, Tesco és Spar akciós újság', products: productCount + extra.rows.length, chains: CHAIN_NAMES, cats }));
+await writeFile('data/prices.json', JSON.stringify({ updated: today, gaps, source: 'GVH Árfigyelő (arfigyelo.gvh.hu); sör, üdítő, csokoládé és néhány zöldség: Kifli.hu és Auchan webáruház; heti akciók: Lidl, Penny, Aldi, Coop honlapja, Tesco és Spar akciós újság', products: productCount + extra.rows.length, chains: CHAIN_NAMES, cats }));
 if (allProducts.length > 5000) await writeFile('data/products.json', JSON.stringify({ updated: today, chains: ORDER, p: allProducts }));
 
 // napi legjobb egységár kategóriánként – ebből épül az ártrend
@@ -225,7 +225,7 @@ const head = (title, desc, path, depth, extra = '') => `<!DOCTYPE html>
 <header class="top"><a class="logo" href="${'../'.repeat(depth)}" aria-label="Bármiár, kezdőlap"><img src="${'../'.repeat(depth)}brand/barmiar-logo.svg" alt="barmiar.hu – Legjobb árak bármiár-on" width="220" height="60"></a><a class="btn" href="${'../'.repeat(depth)}">Cetli megnyitása</a></header><main>`;
 const gapNote = gaps.length ? `<p class="gap">Ma nem érkezett elég adat innen: <b>${gaps.map(ch => CHAIN_NAMES[ch]).join(', ')}</b>. Az összehasonlításból ezért most kimaradhatnak.</p>` : '';
 const shareRow = (path, text) => `<p class="share"><span>Küldd tovább:</span> <a href="https://wa.me/?text=${encodeURIComponent(text + ' ' + SITE + path)}" target="_blank" rel="noopener">WhatsApp</a> <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SITE + path)}" target="_blank" rel="noopener">Facebook</a></p>`;
-const foot = depth => `</main><footer><p>Árak forrása: GVH Árfigyelő (arfigyelo.gvh.hu); sör, üdítő, csokoládé: Kifli.hu és Auchan webáruház. Frissítve: ${today}. Az árak tájékoztató jellegűek, boltonként eltérhetnek.</p>
+const foot = depth => `</main><footer><p>Árak forrása: GVH Árfigyelő (arfigyelo.gvh.hu); sör, üdítő, csokoládé és néhány zöldség: Kifli.hu és Auchan webáruház. Frissítve: ${today}. Az árak tájékoztató jellegűek, boltonként eltérhetnek.</p>
 <p><a href="${'../'.repeat(depth)}akciok/">Mai akciók</a> · <a href="${'../'.repeat(depth)}legolcsobb-bolt/">Legolcsóbb bolt ma</a> · <a href="${'../'.repeat(depth)}arvaltozas/">Heti árváltozás</a> · <a href="${'../'.repeat(depth)}hol-olcsobb/">Összes termék</a> · <a href="${'../'.repeat(depth)}adatkezeles.html">Adatkezelés</a> · A Bármiár független szolgáltatás, nem áll kapcsolatban az áruházláncokkal.</p></footer></body></html>`;
 await rm('hol-olcsobb', { recursive: true, force: true });
 const urls = ['', 'hol-olcsobb/', 'ujsagok.html'];
@@ -291,7 +291,7 @@ const hubDesc = `${cats.length} termékkategória napi ára 9 áruházláncnál:
 const hubPopular = [4, 31, 14, 55, 51, 39, 33, 18, 52, 77, 30, 126].map(id => cats.find(c => c.id === id)).filter(Boolean);
 const hubQna = [
   ['Mit mutat a Hol olcsóbb oldal?', `${cats.length} termékkategória napi árát hasonlítja össze 9 áruházláncnál: Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann és Müller.`],
-  ['Honnan vannak az árak?', 'A Gazdasági Versenyhivatal Árfigyelő adatbázisából; a sör, az üdítő és a csokoládé ára a Kifli.hu és az Auchan nyilvános webáruházából jön.'],
+  ['Honnan vannak az árak?', 'A Gazdasági Versenyhivatal Árfigyelő adatbázisából; a sör, az üdítő, a csokoládé és néhány zöldség ára a Kifli.hu és az Auchan nyilvános webáruházából jön.'],
   ['Hogyan találom meg, melyik boltban olcsóbb egy termék?', 'Válaszd ki a kategóriát: a táblázatban elöl a legjobb egységárú bolt áll. A teljes bevásárlólistát a főoldali cetlivel is össze lehet hasonlítani.'],
 ];
 const hubLd = { '@context': 'https://schema.org', '@graph': [
@@ -445,8 +445,8 @@ ${wk.up.length ? `<h2>Drágult</h2>${tbl(wk.up)}` : ''}
   const sources = [
     ['GVH Árfigyelő (9 lánc, alapélelmiszer és háztartás)', productCount, productCount > 10000 ? 'rendben' : 'kevés adat'],
     ...gaps.map(ch => [`GVH Árfigyelő: ${CHAIN_NAMES[ch]}`, cats.filter(c => c.o[ch]).length, 'adatkiesés']),
-    ['Kifli.hu webáruház (sör, üdítő, csokoládé)', xr('kifli'), st(xr('kifli'), xFresh)],
-    ['Auchan webáruház (sör, üdítő, csokoládé)', xr('auchan'), st(xr('auchan'), xFresh)],
+    ['Kifli.hu webáruház (sör, üdítő, csokoládé, zöldség)', xr('kifli'), st(xr('kifli'), xFresh)],
+    ['Auchan webáruház (sör, üdítő, csokoládé, zöldség)', xr('auchan'), st(xr('auchan'), xFresh)],
     ['Lidl heti ajánlatok', fl('lidl'), st(fl('lidl'), fly.updated === today)],
     ['Penny heti ajánlatok', fl('penny'), st(fl('penny'), fly.updated === today)],
     ['Aldi heti ajánlatok', fl('aldi'), st(fl('aldi'), fly.updated === today)],
@@ -481,7 +481,7 @@ await writeFile('llms.txt', `# Bármiár (barmiar.hu)
 
 ## Tények (frissítve: ${today})
 - ${productCount} termék napi ára, ${cats.length} termékkategóriában, 9 áruházláncnál: Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann, Müller.
-- Adatforrás: a Gazdasági Versenyhivatal Árfigyelő adatbázisa (arfigyelo.gvh.hu), amelybe a láncok naponta jelentik áraikat. A sör, az üdítő és a csokoládé ára a Kifli.hu és az Auchan nyilvános webáruházából származik, naponta egyszer frissítve.
+- Adatforrás: a Gazdasági Versenyhivatal Árfigyelő adatbázisa (arfigyelo.gvh.hu), amelybe a láncok naponta jelentik áraikat. A sör, az üdítő, a csokoládé és néhány zöldség ára a Kifli.hu és az Auchan nyilvános webáruházából származik, naponta egyszer frissítve.
 - Ma ${deals.length} akciós ár szerepel az adatbázisban.${deals.slice(0, 5).map(d => `\n- Mai kiemelt akció: ${d.n}, ${CHAIN_NAMES[d.ch]}, ${ft(d.p)} (−${d.pct}%, eredetileg ${ft(d.w)}).`).join('')}
 
 ## Mit tud
