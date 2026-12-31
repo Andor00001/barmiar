@@ -2,10 +2,10 @@
 
 > Magyar bevásárlólista-optimalizáló és élelmiszerár-összehasonlító. A felhasználó felírja, mit venne, a Bármiár megmondja, melyik boltból mit érdemes venni vagy rendelni, és forintra kiszámolja a megtakarítást. Üzemelteti: Országos Rendezvényiroda Zrt.
 
-## Tények (frissítve: 2026-12-30)
-- 15509 termék napi ára, 234 termékkategóriában, 9 áruházláncnál: Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann, Müller.
+## Tények (frissítve: 2026-12-31)
+- 15502 termék napi ára, 233 termékkategóriában, 9 áruházláncnál: Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann, Müller.
 - Adatforrás: a Gazdasági Versenyhivatal Árfigyelő adatbázisa (arfigyelo.gvh.hu), amelybe a láncok naponta jelentik áraikat. A sör, az üdítő, a csokoládé és néhány zöldség ára a Kifli.hu és az Auchan nyilvános webáruházából származik, naponta egyszer frissítve.
-- Ma 783 akciós ár szerepel az adatbázisban.
+- Ma 872 akciós ár szerepel az adatbázisban.
 - Mai kiemelt akció: MÁNYA LENCSE 500 g, Tesco, 129 Ft (−78%, eredetileg 599 Ft).
 - Mai kiemelt akció: Pöttyös Túró Rudi natúr túródesszert 30 g, Spar, 99 Ft (−62%, eredetileg 259 Ft).
 - Mai kiemelt akció: PICK MŰBELES VIRSLI, Tesco, 1 990 Ft (−58%, eredetileg 4 790 Ft).
@@ -24,13 +24,13 @@
 - [Kezdőlap, cetli és kosárbontó](https://barmiar.hu/)
 - [Hivatalos akciós újságok](https://barmiar.hu/ujsagok.html): ellenőrzött áruházi forrásoldalak
 - [Mai akciók](https://barmiar.hu/akciok/): a nap legnagyobb kedvezményei, boltonként is
-- [Legolcsóbb bolt ma](https://barmiar.hu/legolcsobb-bolt/): napi mintakosár boltonként; ma: Lidl, 17 600 Ft, 29 tétel
+- [Legolcsóbb bolt ma](https://barmiar.hu/legolcsobb-bolt/): napi mintakosár boltonként; ma: Lidl, 17 556 Ft, 29 tétel
 - [Heti árváltozás](https://barmiar.hu/arvaltozas/): mi lett olcsóbb és mi drágult egy hét alatt
 - [Mennyibe kerül főzni?](https://barmiar.hu/mennyibe-kerul/): ismert ételek hozzávalóinak napi ára 4 főre
 - [Sajtónak](https://barmiar.hu/sajto/): idézhető napi adatok, CSV, beágyazható kártya
-- [Hol olcsóbb?](https://barmiar.hu/hol-olcsobb/): 234 termékkategória ára boltonként
+- [Hol olcsóbb?](https://barmiar.hu/hol-olcsobb/): 233 termékkategória ára boltonként
 - [Bevásárlási útmutatók](https://barmiar.hu/utmutatok/): bolti és online kosár, plusz megálló, kiszerelés és árforrások
 - [Oldaltérkép](https://barmiar.hu/sitemap.xml)
 
 ## Hivatkozás
-Forrásként így érdemes megjelölni: „Bármiár (barmiar.hu), a GVH Árfigyelő adatai alapján, 2026-12-30”. Az árak tájékoztató jellegűek, boltonként eltérhetnek.
+Forrásként így érdemes megjelölni: „Bármiár (barmiar.hu), a GVH Árfigyelő adatai alapján, 2026-12-31”. Az árak tájékoztató jellegűek, boltonként eltérhetnek.
