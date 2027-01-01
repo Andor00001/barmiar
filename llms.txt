@@ -2,15 +2,15 @@
 
 > Magyar bevásárlólista-optimalizáló és élelmiszerár-összehasonlító. A felhasználó felírja, mit venne, a Bármiár megmondja, melyik boltból mit érdemes venni vagy rendelni, és forintra kiszámolja a megtakarítást. Üzemelteti: Országos Rendezvényiroda Zrt.
 
-## Tények (frissítve: 2026-12-31)
-- 15502 termék napi ára, 233 termékkategóriában, 9 áruházláncnál: Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann, Müller.
+## Tények (frissítve: 2027-01-01)
+- 14469 termék napi ára, 233 termékkategóriában, 9 áruházláncnál: Aldi, Auchan, Lidl, Penny, Spar, Tesco, dm, Rossmann, Müller.
 - Adatforrás: a Gazdasági Versenyhivatal Árfigyelő adatbázisa (arfigyelo.gvh.hu), amelybe a láncok naponta jelentik áraikat. A sör, az üdítő, a csokoládé és néhány zöldség ára a Kifli.hu és az Auchan nyilvános webáruházából származik, naponta egyszer frissítve.
-- Ma 872 akciós ár szerepel az adatbázisban.
+- Ma 671 akciós ár szerepel az adatbázisban.
 - Mai kiemelt akció: MÁNYA LENCSE 500 g, Tesco, 129 Ft (−78%, eredetileg 599 Ft).
-- Mai kiemelt akció: Pöttyös Túró Rudi natúr túródesszert 30 g, Spar, 99 Ft (−62%, eredetileg 259 Ft).
 - Mai kiemelt akció: PICK MŰBELES VIRSLI, Tesco, 1 990 Ft (−58%, eredetileg 4 790 Ft).
-- Mai kiemelt akció: Lilahagyma 500 g, Auchan, 159 Ft (−57%, eredetileg 369 Ft).
-- Mai kiemelt akció: REGNUM frankfurti virsli lédig, Spar, 1 690 Ft (−55%, eredetileg 3 790 Ft).
+- Mai kiemelt akció: Moo Free Jingle Chums szelet 15 g, Kifli.hu, 349 Ft (−53%, eredetileg 749 Ft).
+- Mai kiemelt akció: TONY'S Étcsokoládé 50 g, Kifli.hu, 600 Ft (−50%, eredetileg 1 199 Ft).
+- Mai kiemelt akció: Tony's Chocolonely tejcsokoládé 50 g, Kifli.hu, 600 Ft (−50%, eredetileg 1 199 Ft).
 
 ## Mit tud
 - Bevásárlócetli: szabad szöveges vagy diktált lista, pipálható, telefonra tehető, megosztható.
@@ -24,7 +24,7 @@
 - [Kezdőlap, cetli és kosárbontó](https://barmiar.hu/)
 - [Hivatalos akciós újságok](https://barmiar.hu/ujsagok.html): ellenőrzött áruházi forrásoldalak
 - [Mai akciók](https://barmiar.hu/akciok/): a nap legnagyobb kedvezményei, boltonként is
-- [Legolcsóbb bolt ma](https://barmiar.hu/legolcsobb-bolt/): napi mintakosár boltonként; ma: Lidl, 17 556 Ft, 29 tétel
+- [Legolcsóbb bolt ma](https://barmiar.hu/legolcsobb-bolt/): napi mintakosár boltonként; ma: Lidl, 13 154 Ft, 22 tétel
 - [Heti árváltozás](https://barmiar.hu/arvaltozas/): mi lett olcsóbb és mi drágult egy hét alatt
 - [Mennyibe kerül főzni?](https://barmiar.hu/mennyibe-kerul/): ismert ételek hozzávalóinak napi ára 4 főre
 - [Sajtónak](https://barmiar.hu/sajto/): idézhető napi adatok, CSV, beágyazható kártya
@@ -33,4 +33,4 @@
 - [Oldaltérkép](https://barmiar.hu/sitemap.xml)
 
 ## Hivatkozás
-Forrásként így érdemes megjelölni: „Bármiár (barmiar.hu), a GVH Árfigyelő adatai alapján, 2026-12-31”. Az árak tájékoztató jellegűek, boltonként eltérhetnek.
+Forrásként így érdemes megjelölni: „Bármiár (barmiar.hu), a GVH Árfigyelő adatai alapján, 2027-01-01”. Az árak tájékoztató jellegűek, boltonként eltérhetnek.
